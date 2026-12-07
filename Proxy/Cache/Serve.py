@@ -97,7 +97,9 @@ def _serve_cached(lp: str) -> tuple[bytes, str] | None:
     return data, ct
 
 
-def _cached_response(lp: str, target: str, method: str, req_path: str) -> Response | None:
+def _cached_response(
+    lp: str, target: str, method: str, req_path: str, *, external_route: bool = False
+) -> Response | None:
     """Build a Flask Response from a cached file on disk."""
     # Conditional requests FIRST — a 304 skips the file read entirely, and the
     # validators come from the CURRENT disk state: a hand edit immediately
@@ -118,9 +120,11 @@ def _cached_response(lp: str, target: str, method: str, req_path: str) -> Respon
     # the type would pin the wrong type for the life of the entry.
     _probe_ct = _s2l_state._resolve_mime_with_sniff(lp)
     _c304 = _s2l_state._conditional_304(lp, _probe_ct)
+    target_host = urlparse(target).netloc
+    log_method = f"[EXT] {method}" if external_route else method
     if _c304 is not None:
         _s2l_state.stats.inc("cache_304")
-        _s2l_state.log(f"{method} HIT 304 {_s2l_state._fmt_host(urlparse(target).netloc)}{_s2l_state._fmt_path_qs(req_path)}", "←")
+        _s2l_state.log(f"{log_method} HIT 304 {_s2l_state._fmt_host(target_host)}{_s2l_state._fmt_path_qs(req_path)}", "←")
         _s2l_state._gui_push_raw(method, req_path, 304, _probe_ct, b"",
                       origin=_s2l_state.MAIN_HOST, _skip_log=True)
         return _c304
@@ -130,11 +134,10 @@ def _cached_response(lp: str, target: str, method: str, req_path: str) -> Respon
         return None
 
     data, ct = result
-    target_host = urlparse(target).netloc
     if (_s2l_state.PROXY_CDN and target_host != _s2l_state.MAIN_HOST
             and ("text/html" in ct or "text/css" in ct)):
         data = _s2l_state.rewrite_doc_relative(data, target_host, html_doc="text/html" in ct)
-    _s2l_state.log(f"{method} HIT {_s2l_state._fmt_host(urlparse(target).netloc)}{_s2l_state._fmt_path_qs(req_path)} {_s2l_state._fmt_size(len(data))}", "←")
+    _s2l_state.log(f"{log_method} HIT {_s2l_state._fmt_host(target_host)}{_s2l_state._fmt_path_qs(req_path)} {_s2l_state._fmt_size(len(data))}", "←")
     _is_static = not (ct.startswith("text/html") or "json" in ct)
     _val = _s2l_state._disk_validators(lp, ct) if _is_static else None
     _is_html_cached = _s2l_state._is_document_ct(ct)

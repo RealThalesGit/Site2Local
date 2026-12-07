@@ -59,7 +59,7 @@ def ext_asset(extpath: str) -> Response:
             if _rng is not None:
                 return _rng
             # unparseable range / read failure — fall through to full serve
-        cached = _s2l_state._cached_response(lp, real_url, method, ext_path)
+        cached = _s2l_state._cached_response(lp, real_url, method, ext_path, external_route=True)
         if cached is not None:
             return cached
     if _s2l_state.OFFLINE:
