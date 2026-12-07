@@ -76,7 +76,7 @@ DUMP_ALL = False               # extract + crawl every URL found in any response
 PROXY_CDN = True                # proxy external CDN/third-party assets
 CACHE_CDN = True                # cache CDN assets to disk (False = live-proxy, no disk)
 ATOMIC_SERVE = False             # bounded RAM cache; disk edits stay live
-ATOMIC_SERVE_MAX_BYTES = "256"  # total raw-file RAM budget; 0 disables body caching
+ATOMIC_SERVE_MAX_BYTES = "256MB"  # total raw-file RAM budget; 0 disables body caching
 MULTIPORT = True                # each CDN host gets a dedicated port (False = /__s2l_ext__/)
 CROSS_ORIGIN_ISOLATION = "auto" # "auto" detects document requirements; True forces isolation, False disables it
 HOOK_GUI = False                # PyQt6 traffic inspector + live hook editor (Fusion theme)
