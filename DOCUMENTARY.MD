@@ -229,7 +229,7 @@ Run that launcher with the project directory as the working directory so its gen
 
 ### GUI replacements
 
-[Hooks/GUI.py](Hooks/GUI.py) provides the PyQt6 editor. [GUIHooks.py](Hooks/Hooks/GUIHooks.py) applies the first enabled matching HTTP replacement. GUI patterns test path plus query and retain path-only matching for compatibility; this differs from the Python registry's path-only matcher.
+The [Hooks/GUI/](Hooks/GUI/__init__.py) package provides the PyQt6 editor: `Traffic.py` (HTTP tab), `WebSocket.py` (WS tab), `App.py` (window and event loop), `Theme.py` (palette and widget builders) and the Qt-free `Logic.py`, which holds the testable helpers. [GUIHooks.py](Hooks/Hooks/GUIHooks.py) applies the first enabled matching HTTP replacement. GUI patterns test path plus query and retain path-only matching for compatibility; this differs from the Python registry's path-only matcher.
 
 Newly selected traffic entries generate exact patterns, such as `^/$` or `^/_astro/Search\.e75879d4\.js$`. A bare `/` is broad enough to match stylesheets and scripts. GUI origin, method, and status filters are separate from that regex.
 

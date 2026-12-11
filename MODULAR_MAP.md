@@ -73,7 +73,11 @@ Site2Local/
 ├── Rewriting/           HTML/CSS/JSON URL rewriting + S2L JS injector
 ├── WebSockets/          frame codec, WS proxy, tunnels
 ├── Network/             pooled WSGI server + raw TCP/UDP pumps
-├── Hooks/               traffic hooks + PyQt6 inspector GUI
+├── Hooks/
+│   ├── Hooks/           hook context, registry, GUI hook application, disk store
+│   └── GUI/             PyQt6 inspector (HOOK_GUI): App (window + event loop),
+│                        Traffic (HTTP tab), WebSocket (WS tab), Theme,
+│                        Logic (Qt-free helpers, unit-tested)
 ├── Capture/             request/response/WS JSON capture workers
 ├── Viewers/             /__s2l_viewer__ + CDN host table page
 ├── CLI/                 startup banner
@@ -310,6 +314,16 @@ so the sweep can never delete anything servable.
   (temp copy, offline import); 3 stale expectations updated (auto-mode
   COEP, the cache-HIT rewrite consolidated in `Proxy/Cache/Serve.py`, a
   UTF-8 BOM in `test_upstream_retry.py`).
+- **Hook GUI split (2026-12-10)** — the 1.8k-line `Hooks/GUI.py` (one
+  function with ~50 nested closures) became the `Hooks/GUI/` package; the
+  widget inventory (labels, buttons, combos, tabs, shortcuts) is unchanged.
+  Fixes found on the way: trimmed traffic rows kept their full response
+  bodies in memory; editing a hook with status `*` (0) turned it into 200,
+  and other codes outside the combo list were lost; a rejected "Replace?"
+  save removed the old hook first; imported hooks were never written to
+  disk; the WS replace prompt ran while holding the WS hooks lock, stalling
+  every WS pump during the dialog; an export write error escaped as an
+  unhandled exception.
 
 ## Test batteries
 
@@ -368,6 +382,13 @@ package, so the user's Config.py and mirror are never touched:
   collision, atomic-write torn reads, CDN-registry churn, SSE reader
   leak, visited eviction order, crawl sentinel lifecycle, malformed-item
   worker resilience, save accounting, source contracts.
+- `test_hook_gui.py` — hook inspector battery (18 checks): Qt-free Logic
+  (sizes, hex dumps, encodings, cURL, status wildcard, import/export, WS
+  filters) plus offscreen widget tests (poll → table → form, row trimming
+  frees entries, wildcard status survives edit, rejected replacement keeps
+  the old hook, WS freeze semantics, hex↔text sync, replace prompt runs
+  without the WS hooks lock, disk round-trip). Widget tests skip without
+  PyQt6.
 - `test_site_url.py` — stabilization battery (5 checks): bare-host vs
   explicit-scheme SITE probing (online and OFFLINE), loopback-target link
   discovery, upstream Server/Date dropped.
