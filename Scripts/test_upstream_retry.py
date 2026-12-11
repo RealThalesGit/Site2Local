@@ -1,4 +1,4 @@
-﻿"""Offline regressions for upstream retries and exception logging."""
+"""Offline regressions for upstream retries and exception logging."""
 import ast
 from pathlib import Path
 from types import SimpleNamespace

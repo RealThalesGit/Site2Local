@@ -3,7 +3,7 @@
 Run with: python Boot.py, or python /path/to/project/Boot.py.
 Everything — code, mirror (site_src/), metadata (site_data/), wordlists —
 lives in this one folder. (Equivalent to `python -m Site2Local` from the
-parent folder; the monolith `python s2l.py` also still works standalone.)
+parent folder.)
 """
 import importlib.util
 import os

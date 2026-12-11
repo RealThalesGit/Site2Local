@@ -36,8 +36,10 @@ import sys
 import tempfile
 
 _here    = os.path.dirname(os.path.abspath(__file__))
-SRC_TREE = os.path.join(os.path.dirname(_here), "download", "Site2Local")
-WORK     = "/tmp/s2l_httpxhr"
+sys.path.insert(0, _here)
+import _testenv  # noqa: E402
+SRC_TREE = _testenv.ROOT
+WORK     = os.path.join(tempfile.gettempdir(), "s2l_httpxhr")
 
 CORE_START = "function __s2l_core("
 CORE_END = "return rw;}"
@@ -48,7 +50,7 @@ def build_test_env():
         shutil.rmtree(WORK)
     os.makedirs(WORK)
     shutil.copytree(SRC_TREE, os.path.join(WORK, "Site2Local"),
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                    ignore=_testenv.IGNORE)
     cfg = os.path.join(WORK, "Site2Local", "Config.py")
     txt = open(cfg, encoding="utf-8").read()
     txt = re.sub(r'SITE\s*=\s*"[^"]*"', 'SITE = "aya.nodium.lol"', txt)

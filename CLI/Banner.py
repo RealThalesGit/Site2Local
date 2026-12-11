@@ -48,7 +48,9 @@ def _banner() -> None:
                   if _s2l_state.DEVICE == "auto" else f"{W}{_s2l_state.DEVICE}{R}")
 
     bypass_eng = (f"{G}curl_cffi{R} {DIM}(TLS profile auto-matched to device){R}" if _s2l_state._CURL_CFFI_OK
-                  else f"{Y}cloudscraper{R} {DIM}(pip install curl-cffi for better CF bypass){R}")
+                  else f"{Y}cloudscraper{R} {DIM}(pip install curl-cffi for better CF bypass){R}"
+                  if _s2l_state._CLOUDSCRAPER_OK
+                  else f"{Y}plain requests{R} {DIM}(pip install curl-cffi for CF bypass){R}")
 
     # Pretty box banner with dynamic right border. Body lines contain ANSI
     # color codes (zero visual width) so we must measure VISIBLE width by

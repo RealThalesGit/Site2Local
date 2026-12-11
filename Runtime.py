@@ -1455,7 +1455,7 @@ from .Application import create_app
 # the monolith does at import time. It is safe here because every helper it
 # needs (_make_session, detect_platform, resolve_ip, log, ...) is imported
 # above. Nothing earlier in this module reads these values at import time.
-SITE_URL  = build_base_url(SITE) or f"http://{SITE}"
+SITE_URL  = build_base_url(SITE) or (SITE if "://" in SITE else f"http://{SITE}")
 MAIN_HOST = urlparse(SITE_URL).netloc
 SITE_NAME = MAIN_HOST.removeprefix("www.").replace(".", "_")
 SRC_FOLDER  = os.path.join("site_src",  SITE_NAME)

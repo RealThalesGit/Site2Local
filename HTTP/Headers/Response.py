@@ -19,6 +19,10 @@ def filter_resp(headers: dict, body: bytes = b"", is_top_level_html: bool = Fals
     # with TypeError until Fix 13 added the parameter.
     skip = _s2l_state._HOP_BY_HOP | {
         "content-encoding",
+        # The local HTTP server always emits its own Server and Date; passing
+        # the upstream's too produced duplicate fields (two Date values are
+        # invalid per RFC 9110 §6.6.1).
+        "server", "date",
         "content-security-policy", "content-security-policy-report-only",
         "x-frame-options", "strict-transport-security", "x-content-type-options",
         "cross-origin-resource-policy", "permissions-policy",

@@ -20,7 +20,7 @@ Checks:
       its target doesn't accept (same class of bug; would have caught W1's
       bug the day it was written). Covers the package (_s2l_state.X calls,
       checked via inspect against the live Runtime) and every file's local
-      by-name calls (checked statically via AST, s2l.py included).
+      by-name calls (checked statically via AST).
 """
 import ast
 import inspect
@@ -28,11 +28,20 @@ import sys
 import zlib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "download" / "Site2Local"
-sys.path.insert(0, str(ROOT.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _testenv  # noqa: E402
+
+_testenv.import_copy("s2l-streamworker-")
+ROOT = Path(_testenv.ROOT)
 
 from flask import Flask  # noqa: E402
 from Site2Local import Runtime as S  # noqa: E402
+
+# W1/W3/W4 exercise the is_worker_script plumbing, not the "auto" evidence
+# heuristic (covered by test_isolation_headers.py). In "auto" mode a worker
+# only gets COEP after a document proved it needs isolation, so force the
+# policy on to observe the parameter itself.
+S.CROSS_ORIGIN_ISOLATION = True
 
 app = Flask(__name__)  # only for test_request_context
 
@@ -195,7 +204,7 @@ for py in py_files:
                             f"not in signature({fname})")
 
 # (b) every file (package + s2l.py): local by-name calls vs local defs
-for py in [*py_files, ROOT / "s2l.py"]:
+for py in py_files:
     try:
         tree = ast.parse(py.read_text(encoding="utf-8"))
     except SyntaxError:

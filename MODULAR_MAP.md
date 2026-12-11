@@ -1,7 +1,9 @@
 # Site2Local — Modular Map (9.0)
 
-Living documentation of the modular tree. The monolith `s2l.py` is kept
-frozen as the parity reference; **the modular tree is the live code**.
+Living documentation of the modular tree. **The modular tree is the only
+code.** The pre-9.0 monolith `s2l.py` and the `Archive/` releases were
+removed after a parity audit (see "Stabilization pass" below); they remain
+in the git history.
 
 ## Layout
 
@@ -75,7 +77,7 @@ Site2Local/
 ├── Capture/             request/response/WS JSON capture workers
 ├── Viewers/             /__s2l_viewer__ + CDN host table page
 ├── CLI/                 startup banner
-└── s2l.py               FROZEN monolith (parity reference, pre-9.1)
+└── Scripts/             test batteries (_testenv.py = shared harness)
 ```
 
 ## Response pipeline (who sets what)
@@ -290,11 +292,30 @@ so the sweep can never delete anything servable.
   Range requests on CDN/ext cache-hits return real 206s; beautified
   `__query__` names with `.q` sidecar collision guard; purges never leave
   orphan sidecars.
+- **Stabilization pass (2026-12-10)** — parity audit: 383 of the monolith's
+  389 top-level names live in the package; the other 6 groups were removed
+  on purpose (migration bridges, `URL_REGEX`/`_clean_url_match` replaced by
+  the unified extractor, `saved_paths` replaced by `saved_keys`,
+  `is_subresource` dropped when every upstream response started being
+  logged). All Flask routes, before/after hooks and Config flags match.
+  Fixes: `SITE = "http://host:port"` no longer probes `https://http://…`
+  (an explicit scheme is honored, also in OFFLINE); the crawler follows
+  links of a loopback target instead of discarding them as "the proxy
+  itself"; upstream `Server`/`Date` are dropped so responses no longer
+  carry duplicate fields; the plain-requests fallback warning prints once
+  instead of per session; the banner no longer claims cloudscraper when it
+  is absent; `[Unavailable]` no longer tags every access-log line without
+  wafw00f. Tests: 10 batteries pointed at a stale `download/Site2Local`
+  sandbox path and failed before running — all now use `Scripts/_testenv.py`
+  (temp copy, offline import); 3 stale expectations updated (auto-mode
+  COEP, the cache-HIT rewrite consolidated in `Proxy/Cache/Serve.py`, a
+  UTF-8 BOM in `test_upstream_retry.py`).
 
 ## Test batteries
 
-Dev-side batteries (kept in the maintainer's `scripts/` workspace — NOT
-shipped inside the Site2Local tree):
+Batteries live in `Scripts/`. Each runs standalone from the project root
+(`python -B Scripts/test_<name>.py`) against a temporary copy of the
+package, so the user's Config.py and mirror are never touched:
 
 - `test_aya_e2e.py` — the 9.0 contract battery (42 checks): isolation
   matrix, NO-migration semantics + startup sweep (deletes pre-9.1/9.1a/
@@ -320,8 +341,8 @@ shipped inside the Site2Local tree):
   scenario), streamed worker script gets COEP, explicit override, Fix 10
   rules preserved inside the streaming path (dynamic Connection tokens,
   gzip + Content-Length drop), and a whole-tree keyword/signature audit
-  (124 files, package `_s2l_state.*` calls + local by-name calls in
-  s2l.py) so this bug class can never ship silently again.
+  (package `_s2l_state.*` calls + local by-name calls) so this bug class
+  can never ship silently again.
 - `test_optdeps.py` — Fix 14 battery (7 checks): brotli one-shot
   regression, revived fallback (brotlipy-shape and official-shape shims
   with the one-shot forced to fail), zstd sized + size-less frames +
@@ -335,8 +356,8 @@ shipped inside the Site2Local tree):
   DONT_REWRITE), the exact Discord-widget cache-HIT scenario (HTML + CSS
   re-pointed to the doc's own host), cache-is-truth (disk stays RAW),
   fresh-path parity through a fake upstream (save still enqueues RAW),
-  JSON absolute-rewrite regression, and a source contract over all six
-  call sites.
+  JSON absolute-rewrite regression, and a source contract over the five
+  call sites (fresh paths in Assets/Server, shared HIT path in Serve).
 - `test_http_xhr.py` — Fix 18 battery (5 checks): source contract on the
   widened condition, the real __s2l_core extracted from the built injector
   and executed under Node.js (10-case rw() matrix: http/https third-party,
@@ -347,5 +368,11 @@ shipped inside the Site2Local tree):
   collision, atomic-write torn reads, CDN-registry churn, SSE reader
   leak, visited eviction order, crawl sentinel lifecycle, malformed-item
   worker resilience, save accounting, source contracts.
-- Field check — headless Chromium against the live mirror:
+- `test_site_url.py` — stabilization battery (5 checks): bare-host vs
+  explicit-scheme SITE probing (online and OFFLINE), loopback-target link
+  discovery, upstream Server/Date dropped.
+- `test_flags.py`, `test_cached_*.py`, `test_stream_cache.py`, … —
+  unittest suites for Config flags, cache serving, MIME and hooks.
+- Field check (`field_check_all.py`, `test_browser_iso.py`, need
+  Playwright and a running proxy) — headless Chromium against the live mirror:
   `crossOriginIsolated: true`, zero console errors, hero renders.

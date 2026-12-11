@@ -19,11 +19,13 @@ reproduce the field scenarios from the 2026-11-07/08 test sessions:
   - worklets / UA-dependent COEP value (credentialless vs require-corp)
   - filename caps   : post-join _cap_query_fname keeps overlong names writable
 """
-import os, re, shutil, sys
+import os, re, shutil, sys, tempfile
 
 _here    = os.path.dirname(os.path.abspath(__file__))
-SRC_TREE = os.path.join(os.path.dirname(_here), "download", "Site2Local")
-WORK     = "/tmp/s2l_test"
+sys.path.insert(0, _here)
+import _testenv  # noqa: E402
+SRC_TREE = _testenv.ROOT
+WORK     = os.path.join(tempfile.gettempdir(), "s2l_test")
 # Fixtures resolve in this order: S2L_AYA_FIXTURES env var → the packed
 # scripts/fixtures/ folder shipped next to this battery → the maintainer's
 # /tmp/aya drop. Needs: index.html, app.css, fonts.css, Aya.App.js, and
@@ -44,7 +46,7 @@ def build_test_env():
         shutil.rmtree(WORK)
     os.makedirs(WORK)
     shutil.copytree(SRC_TREE, os.path.join(WORK, "Site2Local"),
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                    ignore=_testenv.IGNORE)
     cfg = os.path.join(WORK, "Site2Local", "Config.py")
     txt = open(cfg, encoding="utf-8").read()
     txt = re.sub(r'SITE\s*=\s*"[^"]*"', 'SITE = "aya.nodium.lol"', txt)

@@ -6,10 +6,16 @@ import re
 
 from ... import Runtime as _s2l_state
 
+try:  # lxml is faster and more lenient; html.parser ships with Python.
+    import lxml  # noqa: F401
+    _REVEAL_PARSER = "lxml"
+except ImportError:
+    _REVEAL_PARSER = "html.parser"
+
 
 def _reveal_hidden(html_bytes: bytes) -> bytes:
     try:
-        soup = BeautifulSoup(html_bytes.decode("utf-8", "ignore"), "lxml")
+        soup = BeautifulSoup(html_bytes.decode("utf-8", "ignore"), _REVEAL_PARSER)
         style_tag = soup.new_tag("style")
         style_tag.string = _s2l_state._REVEAL_STYLE
         head = soup.find("head")

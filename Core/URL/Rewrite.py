@@ -83,17 +83,27 @@ def build_base_url(raw: str) -> str | None:
     mismatch, or a CA bundle libcurl can't find (common on Termux) would fail
     silently. The session itself is built with verify=False too — this is
     belt-and-suspenders.
+
+    ``raw`` may be a bare host ("example.com") or a URL with an explicit
+    scheme ("http://127.0.0.1:8000"); an explicit scheme is honored as-is
+    instead of being probed (which used to produce "https://http://...").
     """
+    raw = (raw or "").strip()
+    schemes = ("https://", "http://")
+    _explicit = raw.split("://", 1)
+    if len(_explicit) == 2 and _explicit[0].lower() in ("http", "https"):
+        schemes = (_explicit[0].lower() + "://",)
+        raw = _explicit[1]
     if _s2l_state.OFFLINE:
         # No upstream — don't probe. Default to https:// (the common case),
         # which is what the probe would have picked anyway.
-        _offline_url = f"https://{raw}"
+        _offline_url = f"{schemes[0]}{raw}"
         _s2l_state.log(f"OFFLINE: skipping upstream probe for {raw} → {_offline_url}", "INFO")
         return _offline_url
 
     s = _s2l_state._make_session()
     try:
-        for scheme in ("https://", "http://"):
+        for scheme in schemes:
             try:
                 r = s.get(scheme + raw, timeout=(_s2l_state.TIMEOUT_CONN, _s2l_state.TIMEOUT_READ), verify=False)
                 if r.status_code < 500:

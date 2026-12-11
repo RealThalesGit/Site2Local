@@ -2,7 +2,7 @@
 
 **Version:** modular 9.0 · **Reviewed:** 2026-11-09
 
-This reference describes the maintained Python package launched by `Boot.py`. The root `s2l.py` and files under `Archive/` are historical references; their behavior can differ. Implementation links below point to the modular source.
+This reference describes the maintained Python package launched by `Boot.py`. Earlier monolithic releases (`s2l.py`, `Archive/`) are no longer in the tree; they remain in the git history. Implementation links below point to the modular source.
 
 Start with the [README](README.md) for installation, configuration examples, and ordinary troubleshooting. Use the [module map](MODULAR_MAP.md) to navigate the tree. This document focuses on request flow, persistence, extension points, and operational limits.
 

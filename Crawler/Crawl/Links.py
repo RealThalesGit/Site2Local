@@ -59,7 +59,10 @@ def _discover_links(data: bytes, base_url: str, content_type: str) -> None:
                 data, base_url, content_type,
                 scan_text=_s2l_state.DUMP_ALL, scan_limit=_s2l_state.SCAN_LIMIT):
             parsed  = urlparse(abs_url)
-            if parsed.hostname in _s2l_state._LOCAL_HOSTS:
+            # Loopback URLs usually point at the proxy itself — skip them,
+            # except when the target site is itself served from loopback.
+            if (parsed.hostname in _s2l_state._LOCAL_HOSTS
+                    and parsed.netloc != _s2l_state.MAIN_HOST):
                 continue
             if _s2l_state.is_allowed_domain(parsed.netloc):
                 _s2l_state.enqueue(abs_url)

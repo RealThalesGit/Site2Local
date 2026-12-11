@@ -720,7 +720,7 @@ def proxy(path: str) -> Response:
     _waf_name = _s2l_state.get_last_platform().get("name", "Unknown")
     _s2l_state.log(f"{method} {sc_color}{upstream_r.status_code}{Style.RESET_ALL}"
         f" {_lbl} {_host_disp}{_s2l_state._fmt_path_qs(req_path)} {_s2l_state._fmt_size(len(body))}"
-        + (f" [{_waf_name}]" if _waf_name != "Unknown" else ""), "→")
+        + (f" [{_waf_name}]" if _waf_name not in ("Unknown", "Unavailable", "Detection failed") else ""), "→")
     if upstream_r.status_code >= 400:
         _s2l_state.stats.inc("http_errors")
     if _s2l_state.SHOW_HIDDEN and _s2l_state.is_html(ctx.resp_body, ctx.resp_ct):

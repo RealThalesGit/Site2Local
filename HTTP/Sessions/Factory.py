@@ -27,8 +27,12 @@ def _make_cffi_session(device: str, base_headers: dict):
     raise last_exc or RuntimeError("no usable curl_cffi impersonation target")
 
 
+_fallback_notice_shown = False
+
+
 def _make_session(device: str | None = None):
     """Return a requests-compatible session (curl_cffi → cloudscraper → requests fallback)."""
+    global _fallback_notice_shown
     d = device or _s2l_state._effective_device()
     mobile = d in _s2l_state._MOBILE_DEVICES
     ua     = _s2l_state._sanitize_ua(_s2l_state.UA_PROFILES.get(d, _s2l_state.UA_PROFILES["macintosh"]))
@@ -70,7 +74,9 @@ def _make_session(device: str | None = None):
             return s
         except Exception as e:
             _s2l_state.log(f"cloudscraper init failed — falling back to requests: {e}", "WARN")
-    else:
+    elif not _fallback_notice_shown:
+        # Sessions are built per thread/device; say this once per process.
+        _fallback_notice_shown = True
         _s2l_state.log("ai-cloudscraper not installed (pip install ai-cloudscraper) "
             "— falling back to plain requests", "WARN")
 

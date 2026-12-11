@@ -19,6 +19,7 @@ colorama>=0.4            # cross-platform ANSI colors for the console log
 # Content handling:
 # brotli                   # native Brotli decompression (falls back to gzip/identity without it)
 # zstandard                # Content-Encoding: zstd decompression (defensive: curl_cffi impersonation can make upstreams send zstd)
+# lxml                     # faster, more lenient HTML parser for SHOW_HIDDEN (falls back to html.parser)
 # wafw00f                  # WAF fingerprinting shown in stats / viewer
 # Tools:
 # tqdm                     # in-place progress bar for SCAN_PATHS (falls back to periodic log lines)

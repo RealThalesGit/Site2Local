@@ -34,8 +34,11 @@ import types
 import zlib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent / "download" / "Site2Local"
-sys.path.insert(0, str(ROOT.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _testenv  # noqa: E402
+
+_testenv.import_copy("s2l-optdeps-")
+ROOT = Path(_testenv.ROOT)
 
 from flask import Flask  # noqa: E402
 from Site2Local import Runtime as S  # noqa: E402

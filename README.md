@@ -233,7 +233,7 @@ Use Site2Local for websites and content you are allowed to access and modify. Do
 
 ## Development and tests
 
-The maintained code is modular. `s2l.py` remains a historical monolithic reference; fixes in the package are not automatically backported to it.
+The code is fully modular. The pre-9.0 monolith (`s2l.py`) and older releases were removed from the tree after the migration was verified complete; they remain available in the git history.
 
 | Location | Responsibility |
 | --- | --- |
@@ -244,19 +244,13 @@ The maintained code is modular. `s2l.py` remains a historical monolithic referen
 | `Capture/`, `Viewers/`, `WebSockets/`, `Network/` | Captures, viewers, and connection handling. |
 | `Scripts/` | Regression tests and diagnostic scripts. |
 
-Run the focused offline regression suites from the project root:
+Run every offline regression battery from the project root (core dependencies plus `brotli` and `zstandard` are required):
 
 ```sh
-python -B -m unittest discover -s Scripts -p "test_cached_*.py"
-python -B -m unittest discover -s Scripts -p test_stream_cache.py
-python -B -m unittest discover -s Scripts -p test_isolation_headers.py
-python -B -m unittest discover -s Scripts -p test_link_extraction.py
-python -B -m unittest discover -s Scripts -p test_save_integrity.py
-python -B -m unittest discover -s Scripts -p test_hook_editor.py
-python -B -m unittest discover -s Scripts -p test_cdn_cached_hooks.py
+python -B Scripts/run_all.py
 ```
 
-The iframe-origin JavaScript regression in `Scripts/test_injector_origin.py` requires Node.js on `PATH` and skips when unavailable. Other scripts in `Scripts/` include live-browser or environment-specific diagnostics; they are not all standalone offline tests. `-B` avoids creating Python bytecode cache files.
+Each battery can also run on its own, e.g. `python -B Scripts/test_flags.py`. They work on a temporary copy of the package, so your `Config.py` and mirror are never touched, and need no network access. The JavaScript regressions (`test_injector_origin.py`, `test_http_xhr.py`) use Node.js when it is on `PATH`. `field_check_all.py` and `test_browser_iso.py` are live-browser diagnostics that need Playwright and a running proxy; `run_all.py` skips them. `-B` avoids creating Python bytecode cache files.
 
 For a bug report, include the target URL, relevant settings, whether the failure happens on the first load or a reload, server logs, and browser Console/Network errors. Remove credentials and session tokens from shared logs. Contributions and reproducible reports are welcome; this is an independently maintained work in progress.
 

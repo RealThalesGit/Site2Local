@@ -31,17 +31,21 @@ Checks:
       session → re-pointed too (first-load parity)
   ER9  regression: JSON cache-HIT still runs the absolute-URL JSON rewrite
       (pre-existing _serve_cached behavior must survive Fix 17)
-  ER10 source contract: all six call sites (Assets fresh-html/fresh-css/hit,
-      Server fresh-html/fresh-css/hit) invoke rewrite_doc_relative
+  ER10 source contract: the five call sites (Assets fresh-html/fresh-css,
+      Server fresh-html/fresh-css, and the shared cache-HIT path in
+      Proxy/Cache/Serve.py) invoke rewrite_doc_relative
 """
 import os
 import re
 import shutil
+import tempfile
 import sys
 
 _here    = os.path.dirname(os.path.abspath(__file__))
-SRC_TREE = os.path.join(os.path.dirname(_here), "download", "Site2Local")
-WORK     = "/tmp/s2l_extdoc"
+sys.path.insert(0, _here)
+import _testenv  # noqa: E402
+SRC_TREE = _testenv.ROOT
+WORK     = os.path.join(tempfile.gettempdir(), "s2l_extdoc")
 
 WIDGET_HTML = (b"<!DOCTYPE html><html><head>"
                b'<link rel="stylesheet" href="/assets/fdf2a99770058b1f.css">'
@@ -56,7 +60,7 @@ def build_test_env():
         shutil.rmtree(WORK)
     os.makedirs(WORK)
     shutil.copytree(SRC_TREE, os.path.join(WORK, "Site2Local"),
-                    ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+                    ignore=_testenv.IGNORE)
     cfg = os.path.join(WORK, "Site2Local", "Config.py")
     txt = open(cfg, encoding="utf-8").read()
     txt = re.sub(r'SITE\s*=\s*"[^"]*"', 'SITE = "aya.nodium.lol"', txt)
@@ -214,7 +218,7 @@ def main() -> int:
     # ── ER10: source contract — every EXT/CDN serve path calls the pass ──
     n_calls = 0
     offenders = []
-    for rel in ("Proxy/Assets.py", "CDN/Server.py"):
+    for rel in ("Proxy/Assets.py", "CDN/Server.py", "Proxy/Cache/Serve.py"):
         src = open(os.path.join(WORK, "Site2Local", rel), encoding="utf-8").read()
         n_calls += len(re.findall(r"rewrite_doc_relative\(", src))
         for m in re.finditer(r'"text/html"\s+in\s+\w+', src):
@@ -224,9 +228,9 @@ def main() -> int:
             blk = src[max(0, m.start() - 400):m.start() + 900]
             if "rewrite_doc_relative" not in blk:
                 offenders.append(f"{rel}@{src[:m.start()].count(chr(10))+1}")
-    check("ER10 source contract: 6 call sites (Assets×3, Server×3), every "
-          "text/html branch covered",
-          n_calls == 6 and not offenders,
+    check("ER10 source contract: 5 call sites (Assets×2, Server×2, Serve×1), "
+          "every text/html branch covered",
+          n_calls == 5 and not offenders,
           f"found={n_calls} offenders={offenders}")
 
     print("\n=== SUMMARY ===")
