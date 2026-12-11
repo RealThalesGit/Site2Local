@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from dataclasses import field
 from urllib.parse import urlparse
 import os
-import re
 import time
 
 from ... import Runtime as _s2l_state
@@ -25,5 +24,5 @@ class _WSCaptureRecord:
 
 def _ws_capture_dir(ws_url: str, tunnel_id: int) -> str:
     parsed = urlparse(ws_url)
-    host = re.sub(r"[^\w.\-]", "_", parsed.netloc or "tunnel") or "tunnel"
+    host = _s2l_state._safe_seg(parsed.netloc or "tunnel") or "tunnel"
     return os.path.join(_s2l_state.DATA_FOLDER, "captures_ws", host, f"t{tunnel_id}")

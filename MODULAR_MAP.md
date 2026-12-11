@@ -324,6 +324,16 @@ so the sweep can never delete anything servable.
   disk; the WS replace prompt ran while holding the WS hooks lock, stalling
   every WS pump during the dialog; an export write error escaped as an
   unhandled exception.
+- **Path traversal fix (2026-12-10)** — `local_path()` kept "." / ".."
+  segments, so `GET /..%2f..%2f..%2fsecret.txt` (Werkzeug decodes `%2f`;
+  browsers do not normalize it) served files outside the mirror once
+  `site_src/<site>/<host>/` existed, and the save worker could write
+  upstream bodies outside it. With the reflected credentialed CORS, any
+  visited website could read local files through the proxy. `_safe_seg`
+  now renames dot-only components, host folders go through `_safe_seg`,
+  `local_path()` refuses any path outside `SRC_FOLDER`, and captures use
+  the same sanitizing. Default `HOST` is now `127.0.0.1` (was `0.0.0.0`).
+  Battery: `test_cache_path_safety.py`.
 
 ## Test batteries
 

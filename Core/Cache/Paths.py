@@ -194,6 +194,11 @@ def local_path(u: str, device: str = "") -> str:
             parts[-1] = f"{base}__s2l_{device}{ext}"
         new_lp = os.path.join(_s2l_state.SRC_FOLDER, _host_dir_of(p), *parts)
 
+    # Last line of defense: whatever the URL, the cache path must stay inside
+    # the mirror. Reads and writes both go through here.
+    root = os.path.normpath(os.path.abspath(_s2l_state.SRC_FOLDER))
+    if os.path.commonpath([root, os.path.normpath(os.path.abspath(new_lp))]) != root:
+        raise ValueError(f"cache path escapes the mirror: {u!r}")
     return new_lp
 
 
@@ -204,4 +209,6 @@ def _host_dir_of(p) -> str:
     """
     host_dir = p.netloc.split("@")[-1].split(":")[0]
     host_dir = host_dir.removeprefix("www.") if host_dir.startswith("www.") else host_dir
-    return host_dir
+    # Hosts come from request paths too (/__s2l_ext__/<host>/...), so they
+    # get the same sanitizing as every other path component.
+    return _s2l_state._safe_seg(host_dir) if host_dir else host_dir

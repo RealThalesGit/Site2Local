@@ -54,7 +54,7 @@ VERSION = "9.0"                 # 9.0 = the "new generation" line:
                                 #        as unreachable garbage instead.
 
 SITE = "example.com"   # target domain or URL
-HOST = "0.0.0.0"               # listen address
+HOST = "127.0.0.1"             # listen address; "0.0.0.0" exposes the proxy to your whole network (e.g. to test from a phone)
 PORT = 8080                    # listen port
 DEVICE = "auto"                # UA profile: auto|mobile|macintosh|ie11|iphone|ipad|bot — auto mirrors the requesting browser's own UA
 TIMEOUT_READ = 12              # upstream read timeout (s)

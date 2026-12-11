@@ -15,6 +15,11 @@ def _safe_seg(name: str) -> str:
     # would produce cache paths like "vue_app_<!DOCTYPE html>..." which breaks
     # on Windows and creates unusable cache entries on Linux.
     name = re.sub(r"[^\w.\-]", "_", name)
+    # Dot-only components ("." / "..") are directory references, not names:
+    # passed to os.path.join they walk out of the mirror. Windows also trims
+    # longer dot runs, so every dot-only name is replaced.
+    if name and not name.strip("."):
+        name = f"_s2l_dots_{len(name)}"
     if len(name) <= _s2l_state.MAX_FNAME:
         return name
     base, ext = os.path.splitext(name)

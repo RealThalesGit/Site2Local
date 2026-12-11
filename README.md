@@ -92,7 +92,7 @@ All settings live in [Config.py](Config.py). The tables below describe their pur
 
 | Flag | Purpose |
 | --- | --- |
-| `SITE`, `HOST`, `PORT` | Target website and local listening address. `127.0.0.1` is local-only; `0.0.0.0` listens on available interfaces. |
+| `SITE`, `HOST`, `PORT` | Target website and local listening address. `127.0.0.1` (the default) is local-only; `0.0.0.0` listens on every interface, so anyone on your network can use the proxy. Use it only on a trusted network, e.g. to test from a phone. |
 | `DEVICE` | `"auto"` follows the requesting browser's user agent; other supported profiles are listed in the configuration. |
 | `CRAWL`, `CRAWL_DEPTH`, `WORKERS` | Enable discovery and control its depth and worker count. |
 | `DUMP_ALL`, `SCAN_LIMIT` | Also look for complete quoted URLs in JavaScript/JSON, within the scan budget. This does not execute JavaScript. |

@@ -7,7 +7,6 @@ from urllib.parse import urlparse
 import base64
 import hashlib
 import os
-import re
 import time
 
 from ... import Runtime as _s2l_state
@@ -40,9 +39,9 @@ def _capture_path(method: str, url: str, qs: str) -> str:
     qs hash only keeps different query variants from colliding.
     """
     parsed = urlparse(url)
-    host = re.sub(r"[^\w.\-]", "_",
-                  parsed.netloc.split("@")[-1].split(":")[0]) or "_nohost_"
-    segs = [re.sub(r"[^\w.\-]", "_", s) for s in parsed.path.strip("/").split("/") if s]
+    # _safe_seg also neutralizes "." / ".." so captures stay in DATA_FOLDER.
+    host = _s2l_state._safe_seg(parsed.netloc.split("@")[-1].split(":")[0]) or "_nohost_"
+    segs = [_s2l_state._safe_seg(s) for s in parsed.path.strip("/").split("/") if s]
     # Last 2 segments identify the endpoint (they go into the filename); the
     # remaining ones become directory levels.
     tail = segs[-2:] if len(segs) >= 2 else (segs or ["_root_"])
