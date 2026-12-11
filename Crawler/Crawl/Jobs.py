@@ -121,6 +121,18 @@ def _crawl(u: str) -> None:
     # queued for writing back to disk.
     if not cached:
         _s2l_state.save_queue.put((u, data, ct, device))
+        # A followed redirect (/old → /new) used to cache the body only under
+        # /old, so /new was a miss (404 offline). Store it under /new too.
+        final = discovery_base
+        if final != u and _s2l_state.is_allowed_domain(urlparse(final).netloc):
+            final_path = _s2l_state.local_path(final, device)
+            with _s2l_state.visited_lock:
+                fresh = final not in _s2l_state.visited
+                if fresh:
+                    _s2l_state.visited.add(final)
+                    _s2l_state._visited_order.append(final)
+            if fresh and final_path != cache_path and not os.path.isfile(final_path):
+                _s2l_state.save_queue.put((final, data, ct, device))
 
     discovery_ct = "text/html" if _s2l_state.is_html(data, ct) else ct
     _s2l_state._discover_links(data, discovery_base, discovery_ct)

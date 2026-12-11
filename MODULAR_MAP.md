@@ -334,6 +334,25 @@ so the sweep can never delete anything servable.
   `local_path()` refuses any path outside `SRC_FOLDER`, and captures use
   the same sanitizing. Default `HOST` is now `127.0.0.1` (was `0.0.0.0`).
   Battery: `test_cache_path_safety.py`.
+- **Serve/crawl fixes (2026-12-10)** — found by crawling a fake origin and
+  then serving it OFFLINE:
+  - `local_path()` decodes `%XX` in the path: the crawler saved
+    `/a%20b.html` as `a_20b.html` while the proxy route (Werkzeug-decoded
+    path) looked for `a_b.html`, so non-ASCII/space paths were 404 offline
+    and stored twice online.
+  - Extensionless CSS/JSON/JS stored as `<path>/index.html` is served with
+    its sniffed type (`_resolve_mime_uncached` + `_serve_cached`) instead of
+    being purged as "Stale RSC" on every online hit and served as HTML
+    offline. Content starting with `<` and RSC payloads keep the old rule.
+  - The crawler also saves a followed redirect's final URL (`/old` →
+    `/new` cached only `/old` before).
+  - `rewrite_abs_urls()` also rewrites protocol-relative `//MAIN_HOST`.
+  Known, not fixed: a URL that is both a file and a directory
+  (`/lib/x.js` and `/lib/x.js/map`) keeps only one of them; `/dir` and
+  `/dir/` share one file, so relative links on a page served at `/dir`
+  (no slash) resolve one level up; extensionless query files without a
+  sniffable type are served as `application/octet-stream`.
+  Battery: `test_serve_crawl_fixes.py`.
 
 ## Test batteries
 

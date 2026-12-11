@@ -1,7 +1,7 @@
 """Site2Local: URL → on-disk cache path mapping."""
 from __future__ import annotations
 
-from urllib.parse import urlparse
+from urllib.parse import unquote, urlparse
 import hashlib
 import os
 
@@ -120,7 +120,10 @@ def local_path(u: str, device: str = "") -> str:
     which device fetches can never overwrite.
     """
     p = urlparse(_s2l_state.normalize_url(u))
-    path = p.path or "/"
+    # Decode %XX so /a%20b.html (crawler, encoded) and /a b.html (proxy route,
+    # already decoded by Werkzeug) map to the same file. Decoded "." / ".."
+    # are neutralized by _safe_seg and the containment check below.
+    path = unquote(p.path) or "/"
     # ``splitext`` returns ('', '') for '/', ('/a/b', '') for '/a/b', and
     # ('/a/b', '.js') for '/a/b.js'. A trailing '/' means "directory" → no
     # extension.

@@ -40,7 +40,7 @@ def rewrite_abs_urls(html: bytes) -> bytes:
     host_b = re.escape(_s2l_state.MAIN_HOST.encode())
     proxy_root = _s2l_state._proxy_base().encode()
     pattern = (rb'((?<![A-Za-z0-9_$.])(?:href|src|action|data-src|data-href|poster|srcset|content)\s*=\s*["\'])'
-               rb'https?://' + host_b + rb'(?![A-Za-z0-9\-.])')
+               rb'(?:https?:)?//' + host_b + rb'(?![A-Za-z0-9\-.])')
     html = re.sub(pattern, rb'\1' + proxy_root, html, flags=re.IGNORECASE)
 
     # <meta http-equiv="refresh" content="0;url=https://MAIN_HOST/path"> — the

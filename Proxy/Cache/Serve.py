@@ -54,6 +54,13 @@ def _serve_cached(lp: str) -> tuple[bytes, str] | None:
         if ct.startswith("text/html"):
             looks_html = True
         # Non-HTML files still need the shared CSS/JSON rewrite pipeline.
+    elif looks_html and os.path.basename(lp) == "index.html" \
+            and not _s2l_state._is_valid_html(data):
+        # An extensionless CSS/JSON/JS resource stored as <path>/index.html:
+        # serve it with its real type instead of purging it as broken HTML.
+        sniffed = _s2l_state._resolve_mime_with_sniff(lp, data)
+        if not sniffed.startswith("text/html"):
+            looks_html, ct = False, sniffed
 
     if looks_html:
         if _s2l_state._is_wire_payload(data) or not _s2l_state._is_valid_html(data):

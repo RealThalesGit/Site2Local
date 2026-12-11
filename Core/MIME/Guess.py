@@ -362,7 +362,19 @@ def _resolve_mime_uncached(lp: str, data: bytes | None = None,
     if ext or looks_html_path:
         ext_ct = _s2l_state.guess_mime(lp)
         if looks_html_path:
-            # .html / /index.html — the layout promises HTML unconditionally.
+            # .html / /index.html — the layout promises HTML, except for an
+            # extensionless CSS/JSON/JS resource (/style, /api/user) that the
+            # layout stored as <path>/index.html. Content starting with "<"
+            # always stays HTML (fragments may carry inline scripts).
+            if (os.path.basename(lp) == "index.html" and head
+                    and not head.lstrip().startswith(b"<")
+                    and not _s2l_state._is_wire_payload(head)):
+                if _sniff_json(head):
+                    return "application/json"
+                if _sniff_js(head):
+                    return "application/javascript; charset=utf-8"
+                if _sniff_css(head):
+                    return "text/css; charset=utf-8"
             return ext_ct
         base_ct = _s2l_state._ct_base(ext_ct)
         _trusted = (base_ct.startswith("text/")
