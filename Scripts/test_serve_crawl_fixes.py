@@ -6,7 +6,8 @@
 * extensionless CSS/JSON/JS stored as <path>/index.html was purged as
   "Stale RSC" on every online hit and served as text/html offline;
 * a followed redirect cached the body only under the old URL;
-* protocol-relative //MAIN_HOST links were not rewritten (PROXY_CDN=False).
+* protocol-relative //MAIN_HOST links were not rewritten (PROXY_CDN=False);
+* discovery workers could take the initial crawl's exit sentinels.
 
 Run from the project root:
     python -B Scripts/test_serve_crawl_fixes.py
@@ -14,6 +15,8 @@ Run from the project root:
 import os
 import sys
 import tempfile
+import threading
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -111,6 +114,26 @@ class RedirectCrawlTests(InTempDir):
             S.visited.discard("https://example.com/blog/")
             S._crawl("https://example.com/blog")
         self.assertEqual(len(saved), 1)
+
+
+class CrawlLifecycleTests(unittest.TestCase):
+    def test_discovery_workers_never_take_crawl_sentinels(self):
+        """Crawl workers that pick their sentinel late must not let the
+        discovery pool take it (pool stayed one short, crawl worker lived)."""
+        real_worker = S._crawl_worker
+
+        def late_worker():
+            time.sleep(0.3)
+            real_worker()
+
+        with patch.object(S, "WORKERS", 4), patch.object(S, "_crawl", lambda u: None), \
+                patch.object(S, "_crawl_worker", late_worker):
+            S._discovery_started.clear()
+            S.crawl_parallel()
+            time.sleep(0.5)
+        names = [t.name for t in threading.enumerate()]
+        self.assertEqual(sum(n.startswith("discovery-") for n in names), S._DISCOVERY_WORKERS)
+        self.assertEqual([n for n in names if n.startswith("crawl-")], [])
 
 
 class ProtocolRelativeTests(unittest.TestCase):

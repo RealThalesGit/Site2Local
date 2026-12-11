@@ -376,6 +376,19 @@ so the sweep can never delete anything servable.
   Known, not fixed: dynamic `import("https://real/...")` cannot be
   intercepted from page JavaScript.
   Battery: `test_injector_leaks.py` (JavaScript part needs Node.js).
+- **Crawl sentinel race (2026-12-11)** — `crawl_parallel()` queued one
+  `None` sentinel per initial worker and started the discovery pool without
+  waiting, so a discovery worker could take a sentinel and exit (pool one
+  short for the whole run) while a crawl worker lived on. This was the
+  "flaky" RF6 (`discovery=7/8 crawl-alive=1`). The initial workers are now
+  joined first. Battery: `test_serve_crawl_fixes.py` (forces the race).
+- **Rewriter encoding (2026-12-11)** — `_rewrite_ext_urls`,
+  `rewrite_doc_relative`, `_rewrite_json_urls` and `_reveal_hidden`
+  decoded bodies with `"ignore"`, deleting every non-UTF-8 byte: accented
+  text of ISO-8859-1 / Windows-1252 pages, stylesheets and JSON vanished
+  ("Promoção" → "Promoo"). They now round-trip with `surrogateescape`.
+  With `lxml` installed, `_reveal_hidden` may reject such a page and serve
+  it unrevealed (unchanged) instead. Battery: `test_rewriter_encoding.py`.
 
 ## Test batteries
 

@@ -18,7 +18,10 @@ def _rewrite_ext_urls(html_bytes: bytes, html_doc: bool = False) -> bytes:
     if not _s2l_state.PROXY_CDN or not html_bytes:
         return html_bytes
     try:
-        html = html_bytes.decode("utf-8", "ignore")
+        # surrogateescape keeps every non-UTF-8 byte (ISO-8859-1 / Windows-1252
+        # pages) and gives it back unchanged on encode; "ignore" deleted
+        # every accented character ("Promoção" → "Promoo").
+        html = html_bytes.decode("utf-8", "surrogateescape")
     except Exception:
         return html_bytes
 
@@ -334,7 +337,7 @@ def _rewrite_ext_urls(html_bytes: bytes, html_doc: bool = False) -> bytes:
     for _i, _body in enumerate(_style_bodies):
         html = html.replace(f"\x00S2LSTYLE{_i}\x00", _body)
 
-    return html.encode("utf-8")
+    return html.encode("utf-8", "surrogateescape")
 
 
 def rewrite_doc_relative(data: bytes, doc_host: str, html_doc: bool = True) -> bytes:
@@ -369,7 +372,7 @@ def rewrite_doc_relative(data: bytes, doc_host: str, html_doc: bool = True) -> b
             or _s2l_state._is_dont_rewrite_host(doc_host)):
         return data
     try:
-        text = data.decode("utf-8", "ignore")
+        text = data.decode("utf-8", "surrogateescape")   # keeps non-UTF-8 bytes
     except Exception:
         return data
 
@@ -417,4 +420,4 @@ def rewrite_doc_relative(data: bytes, doc_host: str, html_doc: bool = True) -> b
             r'url\(\s*(/(?!/)[^()\s]*)\s*\)',
             _css_root_u, text, flags=re.IGNORECASE)
 
-    return text.encode("utf-8")
+    return text.encode("utf-8", "surrogateescape")

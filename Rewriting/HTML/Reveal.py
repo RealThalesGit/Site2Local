@@ -15,7 +15,10 @@ except ImportError:
 
 def _reveal_hidden(html_bytes: bytes) -> bytes:
     try:
-        soup = BeautifulSoup(html_bytes.decode("utf-8", "ignore"), _REVEAL_PARSER)
+        # surrogateescape: non-UTF-8 bytes survive the round trip instead of
+        # being deleted; a parser that rejects them lands in the except below,
+        # which serves the page unchanged.
+        soup = BeautifulSoup(html_bytes.decode("utf-8", "surrogateescape"), _REVEAL_PARSER)
         style_tag = soup.new_tag("style")
         style_tag.string = _s2l_state._REVEAL_STYLE
         head = soup.find("head")
@@ -30,7 +33,7 @@ def _reveal_hidden(html_bytes: bytes) -> bytes:
                     el.attrs["style"] = style
                 for attr in ("hidden", "disabled", "readonly"):
                     el.attrs.pop(attr, None)
-        return soup.encode("utf-8")
+        return str(soup).encode("utf-8", "surrogateescape")
     except Exception as e:
         _s2l_state.log(f"reveal_hidden() failed: {e}", "WARN")
         return html_bytes

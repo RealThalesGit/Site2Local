@@ -22,7 +22,7 @@ def _rewrite_json_urls(data: bytes) -> bytes:
     if not _s2l_state.PROXY_CDN or not data:
         return data
     try:
-        text = data.decode("utf-8", "ignore")
+        text = data.decode("utf-8", "surrogateescape")   # keeps non-UTF-8 bytes
     except Exception:
         return data
 
@@ -34,6 +34,6 @@ def _rewrite_json_urls(data: bytes) -> bytes:
     text = re.sub(
         r'"https?://([a-zA-Z0-9\-._]+(?::\d+)?)((?:/[^"\\<>]*)?)"',
         _rep, text, flags=re.IGNORECASE)
-    return text.encode("utf-8")
+    return text.encode("utf-8", "surrogateescape")
 
 

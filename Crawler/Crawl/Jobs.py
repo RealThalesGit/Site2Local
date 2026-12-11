@@ -167,11 +167,16 @@ def crawl_parallel() -> None:
     for w in workers:
         w.start()
     _s2l_state.url_queue.join()
-    # Enqueue sentinels so all INITIAL workers exit cleanly (one per worker).
-    # The persistent discovery workers are started AFTER, so they never see
-    # these sentinels.
+    # Enqueue sentinels so all INITIAL workers exit cleanly (one per worker),
+    # then WAIT for them to exit. Starting the discovery workers before every
+    # sentinel was consumed let a discovery worker take one and exit (the
+    # pool stayed one short forever) while a crawl worker lived on.
+    # url_queue.join() returned, so the workers are idle: each takes its
+    # sentinel at once.
     for _ in range(_s2l_state.WORKERS):
         _s2l_state.url_queue.put(None)
+    for w in workers:
+        w.join()
     _s2l_state.save_queue.join()
     _s2l_state._crawl_done.set()   # signals initial crawl is complete
     # Start persistent discovery workers so newly-discovered URLs keep flowing.
