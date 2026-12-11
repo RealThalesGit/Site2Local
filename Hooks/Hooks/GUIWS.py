@@ -25,7 +25,8 @@ def _gui_ws_push(direction: str, opcode: int, payload: bytes,
             "origin":    parsed.netloc or "",
             "path":      parsed.path or "/",
             "size":      len(payload),
-            "payload":   payload,
+            # Editor/matcher cap: the GUI never uses more (full size above).
+            "payload":   _s2l_state._gui_cap(payload),
             "tunnel_id": tunnel_id,
         })
     except queue.Full:

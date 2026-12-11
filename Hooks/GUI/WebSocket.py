@@ -429,7 +429,7 @@ class WebSocketTab(QWidget):
         if not data:
             return
         payload = data.get("payload") or b""
-        full_len = len(payload)
+        full_len = max(len(payload), data.get("size") or 0)
         cap = _s2l_state._EDITOR_MAX_BYTES
         # Cap what the editor/matcher sees so a multi-MB message cannot freeze
         # the UI. The full message is still captured to disk with CAPTURE_WS.

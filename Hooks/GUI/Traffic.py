@@ -293,6 +293,9 @@ class TrafficTab(QWidget):
         item.setData(0, Qt.ItemDataRole.UserRole, row_id)
         self.rows[row_id] = entry
         self.tree.addTopLevelItem(item)
+        query = self.search_edit.text()
+        if query and not Logic.traffic_row_matches(entry, query):
+            item.setHidden(True)   # respect the active search for new rows too
         if self.tree.topLevelItemCount() > _MAX_ROWS:
             # Drop the entry too: it holds the full response body.
             removed = self.tree.takeTopLevelItem(0)
@@ -304,14 +307,18 @@ class TrafficTab(QWidget):
         try:
             if self.paused_cb.isChecked():
                 return
+            last = None
             for _ in range(_POLL_BATCH):
                 try:
                     entry = _s2l_state._gui_log_queue.get_nowait()
                 except queue.Empty:
                     break
                 item = self.add_entry(entry)
-                if self.auto_scroll_cb.isChecked():
-                    self.tree.scrollToItem(item)
+                if not item.isHidden():
+                    last = item
+            # One scroll per batch: scrolling per row cost ~20 ms per tick.
+            if last is not None and self.auto_scroll_cb.isChecked():
+                self.tree.scrollToItem(last)
         except Exception as exc:
             # Log the traceback: a silently failing slot leaves the log empty.
             _s2l_state.log(f"Traffic poll raised {type(exc).__name__}: {exc}", "ERROR")
@@ -350,7 +357,8 @@ class TrafficTab(QWidget):
                 f"{f'  {web_type}' if web_type else ''}  {data['ct']}")
         self.info_lbl.setText(info)
         self.info_lbl.setToolTip(info)
-        text, _truncated = _s2l_state._editor_preview(data["body"], data.get("ct", ""))
+        text, _truncated = _s2l_state._editor_preview(data["body"], data.get("ct", ""),
+                                                      full_size=data.get("size"))
         self.body_box.setPlainText(text)
         _set_combo(self.method_combo, data["method"])
         _set_combo(self.status_combo, Logic.status_text(data["status"]))

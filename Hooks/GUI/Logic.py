@@ -130,9 +130,8 @@ def build_curl(entry: dict, port: int, safe_methods) -> str:
             continue
         safe_v = str(v).replace("'", "'\\''")
         parts.append(f"  -H '{k}: {safe_v}'")
-    if entry.get("body") and method not in safe_methods:
-        body_str = entry["body"].decode("utf-8", errors="replace").replace("'", "'\\''")
-        parts.append(f"  -d '{body_str}'")
+    # entry["body"] is the RESPONSE body (request bodies are not captured),
+    # so it must never be replayed as request data.
     parts.append(f"  '{url}'")
     return " \\\n".join(parts)
 

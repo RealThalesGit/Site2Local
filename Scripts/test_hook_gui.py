@@ -83,8 +83,20 @@ class LogicTests(unittest.TestCase):
         curl = Logic.build_curl(entry, 8080, {"GET", "HEAD"})
         self.assertIn("-X POST", curl)
         self.assertNotIn("Host:", curl)
-        self.assertIn("-d 'it'\\''s'", curl)
+        # body is the RESPONSE body: it must never become request data.
+        self.assertNotIn("-d", curl)
         self.assertIn("'http://localhost:8080/api/items?v=1'", curl)
+
+    def test_gui_cap_and_preview_report_full_size(self):
+        cap = S._EDITOR_MAX_BYTES
+        small = b"x" * 10
+        self.assertIs(S._gui_cap(small), small)          # no copy when it fits
+        capped = S._gui_cap(b"y" * (cap + 5000))
+        self.assertEqual(len(capped), cap)
+        text, truncated = S._editor_preview(capped, "text/plain", full_size=cap + 5000)
+        self.assertTrue(truncated)
+        self.assertIn(S._fmt_size(cap + 5000), text)
+        self.assertEqual(S._editor_preview(small, "text/plain", full_size=10), ("x" * 10, False))
 
     def test_import_export_round_trip(self):
         hook = {"name": "h", "method": "GET", "status": 0, "pattern": "^/$",
@@ -136,6 +148,7 @@ class WindowTests(unittest.TestCase):
             tab.name_edit.clear()
             tab.pattern_edit.setText(".*")
         self.ws.freeze_cb.setChecked(False)
+        self.http.search_edit.clear()
         # A modal dialog would block the offscreen run forever: make any
         # dialog a test does not expect fail loudly instead.
         for name in ("warning", "critical", "question", "information"):
@@ -155,6 +168,25 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.http.pattern_edit.text(), r"^/api/users$")
         self.assertEqual(self.http.name_edit.text(), "users")
         self.assertIn('"a"', self.http.body_box.toPlainText())
+
+    def test_new_rows_respect_active_search(self):
+        self.http.search_edit.setText("users")
+        S._gui_log_queue.put(http_entry(path="/api/users"))
+        S._gui_log_queue.put(http_entry(path="/api/orders"))
+        self.http.poll()
+        hidden = [self.http.tree.topLevelItem(i).isHidden() for i in range(2)]
+        self.assertEqual(hidden, [False, True])
+
+    def test_pushed_bodies_are_capped_for_the_gui(self):
+        big = b"z" * (S._EDITOR_MAX_BYTES * 3)
+        with patch.object(S, "HOOK_GUI", True):
+            S._gui_push_raw("GET", "/big.bin", 200, "text/plain", big, _skip_log=True)
+        self.http.poll()
+        entry = next(iter(self.http.rows.values()))
+        self.assertEqual(len(entry["body"]), S._EDITOR_MAX_BYTES)
+        self.assertEqual(entry["size"], len(big))
+        self.select_first(self.http)
+        self.assertIn(S._fmt_size(len(big)), self.http.body_box.toPlainText())
 
     def test_trimmed_rows_release_their_entries(self):
         from Site2Local.Hooks.GUI import Traffic

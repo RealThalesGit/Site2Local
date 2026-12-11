@@ -13,6 +13,7 @@ from .GUIWS import (
     _apply_gui_ws_hooks,
 )
 from .GUITraffic import (
+    _gui_cap,
     _gui_push,
     _gui_push_raw,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "_run_hooks",
     "_gui_ws_push",
     "_apply_gui_ws_hooks",
+    "_gui_cap",
     "_gui_push",
     "_gui_push_raw",
     "_origin_matches",

@@ -8,6 +8,12 @@ import time
 from ... import Runtime as _s2l_state
 
 
+def _gui_cap(data: bytes) -> bytes:
+    """The part of a body/payload the GUI editor can show (copied only if longer)."""
+    cap = _s2l_state._EDITOR_MAX_BYTES
+    return data if len(data) <= cap else data[:cap]
+
+
 def _gui_push(ctx: _s2l_state.HookContext) -> None:
     """Push a proxied request/response to the GUI traffic log with body."""
     if not _s2l_state.HOOK_GUI:
@@ -19,7 +25,9 @@ def _gui_push(ctx: _s2l_state.HookContext) -> None:
     # Distinguish between legitimately-empty statuses (204/304/3xx) and
     # suspicious empties (200 with no body) so the user can tell at a glance
     # whether the emptiness is expected or a bug.
-    display_body = body
+    # The editor never shows more than _EDITOR_MAX_BYTES, so the GUI keeps
+    # only that much: 800 rows of multi-MB bodies used to pin gigabytes.
+    display_body = _gui_cap(body)
     if len(body) == 0:
         sc = ctx.resp_status
         ct = (ctx.resp_ct or "").lower()
@@ -97,7 +105,7 @@ def _gui_push_raw(method: str, path: str, status: int, ct: str, body: bytes,
 
     # Build a meaningful display body for the GUI editor.
     if body:
-        display_body = body
+        display_body = _gui_cap(body)
     elif status == 204:
         display_body = "(204 No Content - response has no body by definition)".encode()
     elif status == 304:

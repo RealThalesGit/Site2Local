@@ -109,19 +109,23 @@ def _make_hook_store(subdir: str, extra_binary_fields: tuple = ()):
     return save, delete, load_all
 
 
-def _editor_preview(body: bytes, ct: str = "") -> tuple[str, bool]:
+def _editor_preview(body: bytes, ct: str = "", full_size: int | None = None) -> tuple[str, bool]:
     """Return (text, truncated) for the Body Editor.
 
     Decodes up to _EDITOR_MAX_BYTES of `body` as UTF-8 (errors replaced) and
     appends a visible truncation notice when the body was larger than the cap.
     JSON bodies are pretty-printed first (from the capped slice) so the editor
     stays readable for typical API responses.
+
+    ``full_size`` is the original length when ``body`` was already capped by
+    the GUI producers; it drives the truncation notice.
     """
     if not body:
         return "", False
     if "html" in ct.lower() or body.lstrip().startswith(b"<"):
         body = _strip_s2l_injector(body)
-    truncated = len(body) > _s2l_state._EDITOR_MAX_BYTES
+    total = max(len(body), full_size or 0)
+    truncated = total > _s2l_state._EDITOR_MAX_BYTES
     if truncated:
         slice_b = body[:_s2l_state._EDITOR_MAX_BYTES]
     else:
@@ -138,6 +142,6 @@ def _editor_preview(body: bytes, ct: str = "") -> tuple[str, bool]:
     if truncated:
         txt += (
             f"\n\n…[truncated — editor cap {_s2l_state._fmt_size(_s2l_state._EDITOR_MAX_BYTES)} reached; "
-            f"full body { _s2l_state._fmt_size(len(body)) } available in capture files]…"
+            f"full body { _s2l_state._fmt_size(total) } available in capture files]…"
         )
     return txt, truncated
