@@ -21,13 +21,13 @@ env/
 .env.*
 
 # ── Data generated at runtime by Site2Local ─────────────────────────────────
-# The mirrored website (editable offline) and per-site metadata:
-site_src/
-site_data/
-# Stray capture folders (normally under site_data/<site>/):
+# Everything a run produces: Userspace/site_src (the mirrored website,
+# editable offline) and Userspace/site_data (hooks, captures, metadata).
+Userspace/
+# Stray capture folders (normally under Userspace/site_data/<site>/):
 captures/
 captures_ws/
-# Hook stores written by the GUI/scan features (normally under site_data/):
+# Hook stores written by the GUI/scan features (normally under Userspace/site_data/):
 s2l_hooks*.json
 # Logs:
 logs/

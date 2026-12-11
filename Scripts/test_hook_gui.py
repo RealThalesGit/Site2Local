@@ -128,7 +128,7 @@ class WindowTests(unittest.TestCase):
     def setUpClass(cls):
         cls._cwd = os.getcwd()
         cls._dir = tempfile.TemporaryDirectory(prefix="s2l-hookgui-data-")
-        os.chdir(cls._dir.name)  # hook stores write under ./site_data
+        os.chdir(cls._dir.name)  # hook stores write under ./Userspace/site_data
         cls.win = App.create_window()
 
     @classmethod

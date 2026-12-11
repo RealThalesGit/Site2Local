@@ -473,7 +473,7 @@ class TrafficTab(QWidget):
     # ── Hooks ────────────────────────────────────────────────────────────────
 
     def load_hooks_from_disk(self) -> None:
-        """Load hooks saved under site_data/MyHooks/{host}/ at startup."""
+        """Load hooks saved under Userspace/site_data/MyHooks/{host}/ at startup."""
         for hook in self.store_load_all(dict(Logic.HTTP_HOOK_DEFAULTS)):
             hook["status"] = int(hook.get("status", 200) or 0)
             hook.setdefault("origin_url", "*")

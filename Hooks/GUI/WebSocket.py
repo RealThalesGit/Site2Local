@@ -570,7 +570,7 @@ class WebSocketTab(QWidget):
     # ── Hooks ────────────────────────────────────────────────────────────────
 
     def load_hooks_from_disk(self) -> None:
-        """Load WS hooks saved under site_data/MyWSHooks/{host}/."""
+        """Load WS hooks saved under Userspace/site_data/MyWSHooks/{host}/."""
         for hook in self.store_load_all(dict(Logic.WS_HOOK_DEFAULTS)):
             hook.setdefault("match_mode", "any")
             hook.setdefault("match_payload", b"")

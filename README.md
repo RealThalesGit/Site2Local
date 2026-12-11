@@ -78,11 +78,11 @@ Restart and open the same local address. Offline mode automatically prepares exi
 
 | Folder | Contents |
 | --- | --- |
-| `site_src/` | Downloaded resources, grouped by target site and upstream host. |
-| `site_data/` | Hook stores, captures, and runtime metadata. |
+| `Userspace/site_src/` | Downloaded resources, grouped by target site and upstream host. |
+| `Userspace/site_data/` | Hook stores, captures, and runtime metadata. |
 | `__pycache__/` | Regenerable Python bytecode; safe to remove while the application is stopped. |
 
-Generated mirrors and runtime data are excluded by `.gitignore`. Removing `site_src` removes the downloaded mirror and any edits inside it; removing `site_data` can remove saved hooks and captures.
+Generated mirrors and runtime data are excluded by `.gitignore`. Removing `Userspace/site_src` removes the downloaded mirror and any edits inside it; removing `Userspace/site_data` can remove saved hooks and captures.
 
 ## Configuration
 
@@ -143,7 +143,7 @@ Isolation enables certain browser features but can block external iframes that d
 | Flag | Purpose |
 | --- | --- |
 | `HOOK_GUI` | Open the PyQt6 traffic inspector and response/WebSocket hook editors. |
-| `CAPTURE`, `CAPTURE_CDN`, `CAPTURE_WS` | Record HTTP and/or WebSocket traffic under `site_data`. |
+| `CAPTURE`, `CAPTURE_CDN`, `CAPTURE_WS` | Record HTTP and/or WebSocket traffic under `Userspace/site_data`. |
 | `CAPTURE_BODIES`, `CAPTURE_SKIP_STATIC` | Control what HTTP captures include. |
 | `WEB_CDNVIEWER` | Enable the CDN viewer at `http://localhost:8080/__s2l_viewer__`. |
 | `WEB_CDNVIEWER_IP_WHITELIST` | Restrict access to that viewer when configured. |
@@ -157,7 +157,7 @@ See `Config.py` for WebSocket, tunnel, request-size, decompression, and connecti
 
 ### Edit the disk mirror
 
-Downloaded resources are stored under `site_src/<site>/<host>/`. You can edit the local HTML, CSS, JavaScript, and other files. Reload the page to request the updated content.
+Downloaded resources are stored under `Userspace/site_src/<site>/<host>/`. You can edit the local HTML, CSS, JavaScript, and other files. Reload the page to request the updated content.
 
 An existing cache entry is generally served locally rather than checked for a newer upstream version on every request. Preserve your edits before removing a specific cached resource to fetch it again online.
 

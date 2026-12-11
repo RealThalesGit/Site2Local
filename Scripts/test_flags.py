@@ -79,7 +79,7 @@ class FlagBehaviorTests(unittest.TestCase):
         shutil.copytree(ROOT, project, ignore=shutil.ignore_patterns(
             ".git", ".agents", ".codex", ".aws", "Archive", "Scripts",
             "SecLists", "Wordlists", "wordlists", "venv", ".venv",
-            "site_src", "site_data", "__pycache__", "*.pyc"))
+            "Userspace", "site_src", "site_data", "__pycache__", "*.pyc"))
         config = project / "Config.py"
         contents = config.read_text(encoding="utf-8")
         contents = contents.replace("OFFLINE = False", "OFFLINE = True")

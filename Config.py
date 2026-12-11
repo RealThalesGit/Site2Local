@@ -151,7 +151,7 @@ MAX_DECOMPRESSED_BYTES = "512MB"  # BOMB GUARD: decompression output cap
 # finishes. Bodies larger than this are still streamed to the browser, but
 # NOT cached to disk — prevents OOM on huge video/download streams.
 # Default: 256 MB. Set to 0 to disable stream-to-disk caching entirely
-# (every stream is forwarded and forgotten, never written to site_src).
+# (every stream is forwarded and forgotten, never written to Userspace/site_src).
 STREAM_CACHE_MAX_BYTES = "256MB"   # 256 MB
 
 # ──────────────────────────────────────────────────────────────────────────────

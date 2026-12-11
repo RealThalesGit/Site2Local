@@ -30,7 +30,7 @@ def _make_hook_store(subdir: str, extra_binary_fields: tuple = ()):
     JSON can't serialize bytes natively, and without this the WS hook save
     would silently fail every time `match_payload` was set.
     """
-    hooks_dir = os.path.join("site_data", subdir, _s2l_state.MAIN_HOST)
+    hooks_dir = os.path.join(_s2l_state.DATA_ROOT, subdir, _s2l_state.MAIN_HOST)
     os.makedirs(hooks_dir, exist_ok=True)
     _extra_bin = tuple(extra_binary_fields)
 

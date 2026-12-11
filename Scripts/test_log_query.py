@@ -49,7 +49,7 @@ def build_test_env():
     txt = txt.replace("CRAWL = True", "CRAWL = False")
     open(cfg, "w", encoding="utf-8").write(txt)
 
-    host = os.path.join(WORK, "site_src", "aya_nodium_lol", "aya.nodium.lol")
+    host = os.path.join(WORK, "Userspace", "site_src", "aya_nodium_lol", "aya.nodium.lol")
     # no-query cache file (plain layout)
     os.makedirs(os.path.join(host, "asset"), exist_ok=True)
     with open(os.path.join(host, "asset", "app.js"), "wb") as f:

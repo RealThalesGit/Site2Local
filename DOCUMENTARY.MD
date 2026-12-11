@@ -98,8 +98,8 @@ Range requests use a separate partial-file path. Binary streaming, SSE, errors, 
 [Core/Cache/Paths.py](Core/Cache/Paths.py) maps URLs to mirror locations; [Core/Cache/Naming.py](Core/Cache/Naming.py) sanitizes components and builds query names.
 
 ```text
-site_src/<site-name>/<upstream-host>/...
-site_data/<site-name>/...
+Userspace/site_src/<site-name>/<upstream-host>/...
+Userspace/site_data/<site-name>/...
 ```
 
 Typical mappings within a host folder:
@@ -235,7 +235,7 @@ Newly selected traffic entries generate exact patterns, such as `^/$` or `^/_ast
 
 The editor strips S2L's own script from HTML before preview/truncation. Saving a replacement strips it too. When applying an HTML replacement, the proxy reruns rewriting and injects one fresh runtime. Site scripts are retained; ordinary CSS/JavaScript replacements retain their MIME. Invalid replacement code can still break the page.
 
-[Store.py](Hooks/Hooks/Store.py) persists hook bodies and metadata below `site_data`, grouped by hook type and main host. Each body/metadata file is replaced atomically, but the pair is not a transactional unit. GUI replacements survive restart; Python hooks require their launcher or registration code to run again.
+[Store.py](Hooks/Hooks/Store.py) persists hook bodies and metadata below `Userspace/site_data`, grouped by hook type and main host. Each body/metadata file is replaced atomically, but the pair is not a transactional unit. GUI replacements survive restart; Python hooks require their launcher or registration code to run again.
 
 WebSocket editing uses separate message hooks and binary/text controls. It is not the same mechanism as an HTTP response replacement. Arbitrary binary HTTP bodies should not be round-tripped through a UTF-8 text editor.
 
@@ -283,7 +283,7 @@ Cookie/header rewriting, TLS impersonation, retries, and block-page checks impro
 
 ## 13. Captures and internal endpoints
 
-HTTP and WebSocket capture writers run asynchronously under [Capture/](Capture/). Typical directories are `site_data/<site-name>/captures/` and `site_data/<site-name>/captures_ws/`. Hook stores use separate subdirectories under `site_data`.
+HTTP and WebSocket capture writers run asynchronously under [Capture/](Capture/). Typical directories are `Userspace/site_data/<site-name>/captures/` and `Userspace/site_data/<site-name>/captures_ws/`. Hook stores use separate subdirectories under `Userspace/site_data`.
 
 `CAPTURE_CDN` includes external traffic, `CAPTURE_BODIES` controls HTTP request-body capture, and `CAPTURE_SKIP_STATIC` filters common static resources. Captured headers can contain credentials even when request-body capture is disabled. Inspect and redact complete records before sharing.
 

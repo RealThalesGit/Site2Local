@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # monolith, generated mirrors and local environments.
 IGNORE = shutil.ignore_patterns(
     ".git", "Archive", "Scripts", "Wordlists", "wordlists", "SecLists",
-    "venv", ".venv", "site_src", "site_data", "__pycache__", "*.pyc",
+    "venv", ".venv", "Userspace", "site_src", "site_data", "__pycache__", "*.pyc",
     "s2l.py")
 
 

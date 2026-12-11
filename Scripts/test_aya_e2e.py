@@ -54,7 +54,7 @@ def build_test_env():
     txt = txt.replace("CRAWL = True", "CRAWL = False")
     open(cfg, "w", encoding="utf-8").write(txt)
 
-    site = os.path.join(WORK, "site_src", "aya_nodium_lol")
+    site = os.path.join(WORK, "Userspace", "site_src", "aya_nodium_lol")
     host = os.path.join(site, "aya.nodium.lol")
     # main documents
     os.makedirs(os.path.join(host, "runtime"), exist_ok=True)
@@ -125,7 +125,7 @@ def main():
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     }
 
-    site = os.path.join(WORK, "site_src", "aya_nodium_lol")
+    site = os.path.join(WORK, "Userspace", "site_src", "aya_nodium_lol")
     host = os.path.join(site, "aya.nodium.lol")
     col_host = os.path.join(site, "example.com")
 

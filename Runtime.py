@@ -885,7 +885,7 @@ _capture_queue: queue.Queue = queue.Queue()
 #
 # Mirrors the HTTP capture pipeline: a bounded queue + a single writer thread
 # that persists every reassembled TEXT/BINARY frame (in both directions) as a
-# JSON document under site_data/<site>/captures_ws/. Each tunnel gets its own
+# JSON document under Userspace/site_data/<site>/captures_ws/. Each tunnel gets its own
 # subdirectory keyed by tunnel id so messages from independent sockets don't
 # interleave in one file. Binary payloads are base64-encoded; text payloads
 # are stored as UTF-8 (errors replaced) with an encoding marker, exactly like
@@ -1459,8 +1459,13 @@ from .Application import create_app
 SITE_URL  = build_base_url(SITE) or (SITE if "://" in SITE else f"http://{SITE}")
 MAIN_HOST = urlparse(SITE_URL).netloc
 SITE_NAME = MAIN_HOST.removeprefix("www.").replace(".", "_")
-SRC_FOLDER  = os.path.join("site_src",  SITE_NAME)
-DATA_FOLDER = os.path.join("site_data", SITE_NAME)
+# Everything a run produces lives under Userspace/ (relative to the project
+# folder: Boot.py chdirs there).
+USERSPACE   = "Userspace"
+SRC_ROOT    = os.path.join(USERSPACE, "site_src")
+DATA_ROOT   = os.path.join(USERSPACE, "site_data")
+SRC_FOLDER  = os.path.join(SRC_ROOT,  SITE_NAME)
+DATA_FOLDER = os.path.join(DATA_ROOT, SITE_NAME)
 
 stats = _Stats()
 
@@ -1474,8 +1479,9 @@ create_app(app)
 def main() -> None:
     """Initialize the target and workers, then run the proxy."""
     global CACHE_CDN
-    os.makedirs(SRC_FOLDER, exist_ok=True)
+    os.makedirs(USERSPACE, exist_ok=True)
     os.makedirs(DATA_FOLDER, exist_ok=True)
+    os.makedirs(SRC_FOLDER, exist_ok=True)
     threading.Thread(target=_save_worker, daemon=True, name="save-worker").start()
     import signal
 

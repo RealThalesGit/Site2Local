@@ -137,7 +137,7 @@ def main() -> int:
           "a[1]=rw(a[1])" in js and 'if(typeof i==="string")i=rw(i);' in js)
 
     # ── HW5: EXT HTML cache-HIT serves the widened injector ──────────────
-    site = os.path.join(WORK, "site_src", "aya_nodium_lol", "discord.com")
+    site = os.path.join(WORK, "Userspace", "site_src", "aya_nodium_lol", "discord.com")
     widget_lp = R.local_path("https://discord.com/widget")
     os.makedirs(os.path.dirname(widget_lp), exist_ok=True)
     with open(widget_lp, "wb") as f:

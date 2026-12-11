@@ -133,7 +133,7 @@ def main() -> int:
 
     # ── plant the widget cache (RAW upstream bodies, as the save worker
     # stores them: pre-rewrite) ───────────────────────────────────────────
-    site = os.path.join(WORK, "site_src", "aya_nodium_lol", "discord.com")
+    site = os.path.join(WORK, "Userspace", "site_src", "aya_nodium_lol", "discord.com")
     os.makedirs(os.path.join(site, "assets"), exist_ok=True)
     widget_lp = R.local_path("https://discord.com/widget")
     css_lp    = R.local_path("https://discord.com/assets/fdf2a99770058b1f.css")

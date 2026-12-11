@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Site2Local launcher, independent of the project directory's name.
 Run with: python Boot.py, or python /path/to/project/Boot.py.
-Everything — code, mirror (site_src/), metadata (site_data/), wordlists —
+Everything — code, mirror (Userspace/site_src/), metadata (Userspace/site_data/), wordlists —
 lives in this one folder. (Equivalent to `python -m Site2Local` from the
 parent folder.)
 """
@@ -10,7 +10,7 @@ import os
 import sys
 # Locate the package beside this launcher, regardless of the working directory.
 _HERE = os.path.dirname(os.path.abspath(__file__))
-# Make every relative path the project uses (site_src/, site_data/,
+# Make every relative path the project uses (Userspace/,
 # Wordlists/, hook stores) resolve against this folder, no matter which
 # directory the user invokes Boot.py from.
 if os.getcwd() != _HERE:
