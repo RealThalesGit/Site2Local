@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from flask import request as flask_request
 from urllib.parse import urlparse
+import re
 
 from ... import Runtime as _s2l_state
 
@@ -38,33 +39,68 @@ def rewrite_origin(fwd: dict, origin_base: str) -> None:
     a final sweep AFTER the standard rewrite to catch anything that slipped
     through (e.g. a Referer built from window.location that the injector missed).
     """
-    proxy_markers = (
-        f"localhost:{_s2l_state.PORT}", f"127.0.0.1:{_s2l_state.PORT}", f"0.0.0.0:{_s2l_state.PORT}",
-        "localhost:8080", "127.0.0.1:8080",  # common defaults
-        "://localhost", "://127.0.0.1", "://0.0.0.0",
-    )
+    # Proxy addresses only: loopback names plus the Host the browser used
+    # (a LAN IP from a phone), always WITH the proxy port. A bare
+    # "://127.0.0.1" marker also matched a target that itself runs on
+    # loopback (a local dev server) and mangled its correct Referer.
+    hosts = ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]
+    try:
+        req_host = flask_request.host.rsplit(":", 1)[0]
+        if req_host and req_host not in hosts:
+            hosts.append(req_host)
+    except RuntimeError:          # outside a request context
+        pass
+    host_alt = "|".join(re.escape(h) for h in hosts)
+    # Every port the proxy serves: the main port → the real target, each
+    # MULTIPORT CDN port → that CDN's real https origin.
+    ports = {str(_s2l_state.PORT): (origin_base, _s2l_state.MAIN_HOST)}
+    with _s2l_state._cdn_port_lock:
+        cdn_ports = dict(_s2l_state._cdn_host_port)
+    for cdn_host, cdn_port in cdn_ports.items():
+        if cdn_port and cdn_port > 0:
+            ports.setdefault(str(cdn_port), ("https://" + cdn_host, cdn_host))
+    port_alt = "|".join(re.escape(p) for p in ports)
+    # The port is optional only for port 80; (?![0-9:]) stops a shorter port
+    # (or no port) from matching the front of a longer one (":8087").
+    url_re = re.compile(r"(?:(?P<scheme>https?|wss?):)?//(?:" + host_alt + r")"
+                        r"(?::(?P<port>" + port_alt + r"))?(?![0-9:])", re.I)
+    bare_re = re.compile(r"(?<![\w.\-/])(?:" + host_alt + r"):(?P<port>" + port_alt + r")(?![0-9:])", re.I)
+
+    def _url_sub(m: re.Match) -> str:
+        found = m.group("port") or "80"
+        if found not in ports:
+            return m.group(0)
+        base, real_host = ports[found]
+        if (m.group("scheme") or "").lower() in ("ws", "wss"):
+            return ("wss://" if base.startswith("https:") else "ws://") + real_host
+        return base
+
+    def _bare_sub(m: re.Match) -> str:
+        return ports[m.group("port")][1]
     for key in list(fwd.keys()):
         kl = key.lower()
         if kl == "origin":
             fwd[key] = origin_base
-        elif kl == "referer":
+            continue
+        if kl == "referer":
             try:
                 p = urlparse(fwd[key])
                 fwd[key] = origin_base + p.path + (f"?{p.query}" if p.query else "")
             except Exception:
                 fwd[key] = origin_base + "/"
-        elif kl in ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto",
-                     "x-real-ip", "via", "forwarded"):
+            continue
+        if kl in ("x-forwarded-for", "x-forwarded-host", "x-forwarded-proto",
+                  "x-real-ip", "via", "forwarded"):
             # Strip proxy-revealing headers entirely — their presence is
             # itself a fingerprint that some bot-detection systems key on.
             del fwd[key]
-        # Final sweep — replace any remaining localhost reference in any
-        # header value. This catches edge cases like a custom Referer built
-        # from JS that read window.location before the injector patched it.
+            continue
+        # Final sweep — a proxy URL left in any other header (e.g. a custom
+        # header built from window.location): scheme+host → the real origin,
+        # bare host:port → the real host. The old sweep swapped only the host
+        # for the whole origin ("http://https://site/...").
         val = fwd.get(key)
-        if isinstance(val, str):
-            for marker in proxy_markers:
-                if marker in val:
-                    fwd[key] = val.replace(marker, origin_base)
-                    val = fwd[key]
-                    break
+        if isinstance(val, str) and val:
+            new_val = bare_re.sub(_bare_sub, url_re.sub(_url_sub, val))
+            if new_val != val:
+                fwd[key] = new_val

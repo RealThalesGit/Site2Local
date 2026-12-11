@@ -112,13 +112,18 @@ def _build_s2l_injector() -> bytes:
           '}catch(e){}return u;}'
           'try{var _f=self.fetch;if(_f)self.fetch=function(i,o){'
             'if(typeof i==="string")i=rw(i);'
+            # URL objects (fetch(new URL(...))) carry .href, not .url.
+            'else if(i&&typeof i.href==="string"&&typeof i.url!=="string")i=rw(i.href);'
             'else if(i&&i.url){var r=rw(i.url);if(r!==i.url)i=new Request(r,i);}'
             'return _f.call(this,i,o);};'
           '}catch(e){}'
           'try{if(typeof XMLHttpRequest!=="undefined"){'
             'var _x=XMLHttpRequest.prototype.open;'
             'XMLHttpRequest.prototype.open=function(){'
-              'var a=Array.prototype.slice.call(arguments);a[1]=rw(a[1]);'
+              'var a=Array.prototype.slice.call(arguments);'
+              # open() also takes URL objects; String() them before rw().
+              'if(a[1]&&typeof a[1]!=="string"&&typeof a[1].href==="string")a[1]=a[1].href;'
+              'a[1]=rw(a[1]);'
               'return _x.apply(this,a);};'
           '}}catch(e){}'
           'try{var _WS=self.WebSocket;if(_WS){'
@@ -135,6 +140,15 @@ def _build_s2l_injector() -> bytes:
             'S2LWebSocket.prototype=_WS.prototype;'
             '["CONNECTING","OPEN","CLOSING","CLOSED"].forEach(function(k){S2LWebSocket[k]=_WS[k];});'
             'self.WebSocket=S2LWebSocket;'
+          '}}catch(e){}'
+          'try{var _ES=self.EventSource;if(_ES){'
+            'var S2LEventSource=function(url,cfg){'
+              'var s=typeof url==="string"?url:(url&&typeof url.href==="string"?url.href:url);'
+              'return new _ES(typeof s==="string"?rw(s):s,cfg);'
+            '};'
+            'S2LEventSource.prototype=_ES.prototype;'
+            '["CONNECTING","OPEN","CLOSED"].forEach(function(k){S2LEventSource[k]=_ES[k];});'
+            'self.EventSource=S2LEventSource;'
           '}}catch(e){}'
           # Nested workers: rewrite the script URL only (no full prelude
           # re-injection — would cause unbounded blob-wrapping recursion).
@@ -207,7 +221,9 @@ def _build_s2l_injector() -> bytes:
         # Catch raw navigations (location.href=..., .assign(), .replace(),
         # window.open()) — none of the fetch/XHR/src patches above intercept
         # these, so without rewriting the browser would connect to the REAL
-        # host directly. All are configurable accessors/methods in major engines.
+        # host directly. NOTE: in Firefox/Chrome these are own non-configurable
+        # properties, so this only helps engines that keep them on the
+        # prototype; the Navigation API handler below covers the rest.
         'try{'
           'var _locP=Object.getPrototypeOf(location);'
           'var _lhD=Object.getOwnPropertyDescriptor(_locP,"href");'
@@ -224,6 +240,53 @@ def _build_s2l_injector() -> bytes:
           'var _lReplace=_locP.replace;'
           'if(typeof _lReplace==="function"){'
             '_locP.replace=function(v){return _lReplace.call(this,typeof v==="string"?rw(v):v);};'
+          '}'
+        '}catch(e){}'
+        # Location's href/assign/replace are OWN, non-configurable properties
+        # in Firefox and Chrome ([LegacyUnforgeable]), so the prototype
+        # patches above are no-ops there and location.href="https://real/..."
+        # left the proxy. The Navigation API sees every such navigation:
+        # cancel it and navigate to the rewritten URL. Only the mirrored site
+        # (and www.) and registered CDN hosts: other sites (OAuth, payment,
+        # plain external links opened from JS) keep going direct. Form posts,
+        # downloads, history traversals and same-document changes are left alone.
+        'try{'
+          'if(window.navigation&&typeof navigation.addEventListener==="function"){'
+            'navigation.addEventListener("navigate",function(e){'
+              'try{'
+                'if(!e.cancelable||e.navigationType==="traverse"||e.formData||e.hashChange'
+                   '||(e.downloadRequest!==null&&e.downloadRequest!==undefined))return;'
+                'var u=e.destination&&e.destination.url;'
+                'if(!u)return;'
+                'var du=new URL(u);'
+                'if(!(du.host===M||du.host==="www."+M||HP[du.host]>0||HP[du.hostname]>0))return;'
+                'var r=rw(u);'
+                'if(r===u)return;'
+                'e.preventDefault();'
+                'location[e.navigationType==="replace"?"replace":"assign"](r);'
+              '}catch(x){}'
+            '});'
+          '}'
+        '}catch(e){}'
+        'try{'
+          'var _sb=navigator.sendBeacon;'
+          'if(typeof _sb==="function"){'
+            'navigator.sendBeacon=function(u,d){'
+              'if(u&&typeof u!=="string"&&typeof u.href==="string")u=u.href;'
+              'return _sb.call(navigator,typeof u==="string"?rw(u):u,d);'
+            '};'
+          '}'
+        '}catch(e){}'
+        # new Audio(url) sets the source inside the constructor, not through
+        # the patched .src setter, and the element is not in the DOM yet.
+        'try{'
+          'var _Au=window.Audio;'
+          'if(typeof _Au==="function"){'
+            'var S2LAudio=function(u){'
+              'return arguments.length?new _Au(typeof u==="string"?rw(u):u):new _Au();'
+            '};'
+            'S2LAudio.prototype=_Au.prototype;'
+            'window.Audio=S2LAudio;'
           '}'
         '}catch(e){}'
         'try{'

@@ -353,6 +353,29 @@ so the sweep can never delete anything servable.
   (no slash) resolve one level up; extensionless query files without a
   sniffable type are served as `application/octet-stream`.
   Battery: `test_serve_crawl_fixes.py`.
+- **Injector leaks + Origin/Referer sweep (2026-12-11)** — found with
+  headless Firefox 153 against a fake origin, comparing proxy and origin
+  logs:
+  - `fetch(new URL(...))`, XHR `open()` with a URL object, `EventSource`,
+    `navigator.sendBeacon` and `new Audio(url)` went straight to the real
+    host. All are now rewritten (EventSource also inside workers).
+  - Location's `href`/`assign`/`replace` (and `protocol`/`origin`) are own,
+    non-configurable properties in Firefox and Chrome, so the prototype
+    patches never ran and `location.href = "https://real/..."` left the
+    proxy. A Navigation API `navigate` handler now cancels such navigations
+    and re-navigates to the rewritten URL, but only for the mirrored host
+    (and `www.`) and registered CDN hosts: other sites (OAuth, payment,
+    external links opened from JS) still go direct. Form posts, downloads,
+    history traversals and hash changes are left alone.
+  - `rewrite_origin()`'s final sweep replaced only the proxy host with the
+    whole origin (`http://https://site/x`) and also re-touched the freshly
+    rewritten Referer, mangling it when the target runs on loopback. It now
+    rewrites whole proxy URLs (loopback names or the request's Host, with
+    the main port → the target, a MULTIPORT CDN port → that CDN; ws/wss
+    keep a WebSocket scheme) and skips Origin/Referer.
+  Known, not fixed: dynamic `import("https://real/...")` cannot be
+  intercepted from page JavaScript.
+  Battery: `test_injector_leaks.py` (JavaScript part needs Node.js).
 
 ## Test batteries
 
