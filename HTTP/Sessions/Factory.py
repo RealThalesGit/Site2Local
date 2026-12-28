@@ -27,14 +27,29 @@ def _make_cffi_session(device: str, base_headers: dict):
     raise last_exc or RuntimeError("no usable curl_cffi impersonation target")
 
 
-_fallback_notice_shown = False
+# ai-cloudscraper defaults that break or slow down a proxy. The Cloudflare
+# challenge handling itself stays enabled.
+_SCRAPER_OPTIONS = {
+    # Rotation re-mounts a certificate-verifying adapter over ours on every
+    # request, which fails with verify=False ("Cannot set verify_mode to
+    # CERT_NONE when check_hostname is enabled") and drops our retry policy.
+    "rotate_tls_ciphers": False,
+    # Artificial waits (over 1 s per request) and one request at a time.
+    "min_request_interval": 0,
+    "max_concurrent_requests": 1_000_000,
+    "enable_stealth": False,
+    "enable_adaptive_timing": False,
+    "enable_anti_detection": False,
+    # Sends made-up X-Canvas-Fingerprint / X-WebGL-Fingerprint headers
+    # upstream; the ML layer crashes without it.
+    "enable_enhanced_spoofing": False,
+    "enable_ml_optimization": False,
+}
 
 
 def _make_session(device: str | None = None):
     """Return a requests-compatible session (curl_cffi → cloudscraper → requests fallback)."""
-    global _fallback_notice_shown
     d = device or _s2l_state._effective_device()
-    mobile = d in _s2l_state._MOBILE_DEVICES
     ua     = _s2l_state._sanitize_ua(_s2l_state.UA_PROFILES.get(d, _s2l_state.UA_PROFILES["macintosh"]))
     ch     = _s2l_state._SEC_CH_UA.get(d, _s2l_state._SEC_CH_UA.get("desktop", {}))
     base_headers = {
@@ -54,31 +69,10 @@ def _make_session(device: str | None = None):
         except Exception as e:
             _s2l_state.log(f"curl_cffi init failed — falling back: {e}", "WARN")
 
-    cfg = _s2l_state._next_cf_config(mobile)
-    if _s2l_state._CLOUDSCRAPER_OK:
-        try:
-            s = _s2l_state.cloudscraper.create_scraper(browser=cfg, delay=0)
-            # MUST override UA after create_scraper — cloudscraper injects old UAs
-            # (often Chrome 80-83) that fail browser version checks on modern sites.
-            s.headers.update(base_headers)
-            s.keep_alive = True
-            s.verify     = False
-            adapter = requests.adapters.HTTPAdapter(
-                max_retries      = _s2l_state._RETRY_POLICY,
-                pool_connections = _s2l_state.POOL_CONNECTIONS,
-                pool_maxsize     = _s2l_state.POOL_MAXSIZE,
-                pool_block       = False,
-            )
-            s.mount("https://", adapter)
-            s.mount("http://",  adapter)
-            return s
-        except Exception as e:
-            _s2l_state.log(f"cloudscraper init failed — falling back to requests: {e}", "WARN")
-    elif not _fallback_notice_shown:
-        # Sessions are built per thread/device; say this once per process.
-        _fallback_notice_shown = True
-        _s2l_state.log("ai-cloudscraper not installed (pip install ai-cloudscraper) "
-            "— falling back to plain requests", "WARN")
+    try:
+        return _s2l_state._make_cloudscraper_session(d)
+    except Exception as e:
+        _s2l_state.log(f"cloudscraper init failed — falling back to requests: {e}", "WARN")
 
     s = requests.Session()
     s.headers.update(base_headers)
@@ -112,9 +106,13 @@ def _make_cloudscraper_session(device: str | None = None) -> object:
         **ch,
     }
     cfg = _s2l_state._next_cf_config(mobile)
-    if not _s2l_state._CLOUDSCRAPER_OK:
-        raise RuntimeError("ai-cloudscraper not installed — pip install ai-cloudscraper")
-    s = _s2l_state.cloudscraper.create_scraper(browser=cfg, delay=0)
+    s = _s2l_state.cloudscraper.create_scraper(browser=cfg, delay=0, **_SCRAPER_OPTIONS)
+    # This guard counts requests per session, not recursion: one browser
+    # opening more than 10 at once on the shared session raised RecursionError.
+    # Challenge loops are still bounded by the library's solveDepth.
+    s._max_request_depth = float("inf")
+    # MUST override UA after create_scraper — cloudscraper injects old UAs
+    # (often Chrome 80-83) that fail browser version checks on modern sites.
     s.headers.update(base_headers)
     s.keep_alive = True
     s.verify     = False

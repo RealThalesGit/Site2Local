@@ -20,9 +20,6 @@ def get_last_platform() -> dict:
 
 def detect_platform(target_url: str) -> str:
     """Actively fingerprint the upstream with WAFW00F."""
-    if _s2l_state._WAFW00F is None:
-        return "Unavailable"
-
     scanner = _s2l_state._WAFW00F(target_url, timeout=min(_s2l_state.TIMEOUT_READ, 10))
     if scanner.rq is None:
         raise RuntimeError(f"WAFW00F could not reach {target_url}")

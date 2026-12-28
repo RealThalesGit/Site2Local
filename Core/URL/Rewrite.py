@@ -113,13 +113,6 @@ def build_base_url(raw: str) -> str | None:
                         platform = "Detection failed"
                         _s2l_state.log(f"WAFW00F scan failed: {_s2l_state._short_exc(exc)}", "ERROR")
                     _s2l_state.set_last_platform(platform)
-                    if platform == "Unavailable":
-                        # Optional feature absent, not a failure — same WARN
-                        # level every other optional dep uses (brotli,
-                        # zstandard, ai-cloudscraper, tqdm). ERROR made this
-                        # look like a crash in the console.
-                        _s2l_state.log("WAFW00F not installed (optional — pip install wafw00f); "
-                            "platform detection disabled.", "WARN")
                     _s2l_state.log(f"Resolved {raw} → {r.url}  [{platform}]  IP: {_s2l_state.resolve_ip(urlparse(r.url).netloc)}", "INFO")
                     return r.url
             except Exception as e:

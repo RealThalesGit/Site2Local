@@ -3,7 +3,7 @@
 are missing" report from another AI).
 
 Audit verdict being verified here:
-  * _BROTLI_OK/_ZSTD_OK/_CLOUDSCRAPER_OK are NOT missing code — they are
+  * _BROTLI_OK/_ZSTD_OK are NOT missing code — they are
     optional-dependency tiers with graceful fallback, and every claim about
     them in requirements.txt matches PyPI reality (checked 2026-11-09:
     cloudscraper last released 2023-04-25, ai-cloudscraper 3.8.4 on
@@ -22,22 +22,20 @@ Checks:
   OD3 zstd: one-shot frame + streaming frame WITHOUT content size (the
      documented stream_reader rationale) both decode
   OD4 Accept-Encoding negotiation tracks _BROTLI_OK (br advertised or not)
-  OD5 cloudscraper tier chain semantics: exact source block exec'd under
-     controlled sys.modules (fork present / original present / neither)
-  OD6 WAFW00F not-installed notice is WARN (source contract, RF9-style)
-     and no ERROR variant remains in the package (frozen s2l.py excluded)
+  OD5 startup refuses to import without ai-cloudscraper or wafw00f, naming
+     the pip packages
+  OD6 both are active (uncommented) entries in requirements.txt
   OD7 zstd streamed through _stream_resp end-to-end
 """
 import re
+import subprocess
 import sys
-import types
-import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _testenv  # noqa: E402
 
-_testenv.import_copy("s2l-optdeps-")
+WORK = _testenv.import_copy("s2l-optdeps-")
 ROOT = Path(_testenv.ROOT)
 
 from flask import Flask  # noqa: E402
@@ -180,73 +178,30 @@ check("OD4 Accept-Encoding: br advertised iff brotli available",
       f"on={ae_on!r} off={ae_off!r}")
 
 # --------------------------------------------------------------------------
-# OD5 — cloudscraper tier chain semantics (exact source block, fake modules)
+# OD5 — ai-cloudscraper and wafw00f are required: no import without them
 # --------------------------------------------------------------------------
-src = (ROOT / "Runtime.py").read_text(encoding="utf-8")
-m = re.search(r"(try:\n    import ai_cloudscraper as cloudscraper\n"
-              r".*?_CLOUDSCRAPER_OK = False\n)", src, re.S)
-assert m, "tier block not found in Runtime.py"
-TIER_BLOCK = m.group(1)
+def _import_without(module):
+    code = (f"import sys; sys.path.insert(0, {WORK!r}); "
+            f"sys.modules[{module!r}] = None; import Site2Local")
+    return subprocess.run([sys.executable, "-B", "-c", code], cwd=WORK,
+                          capture_output=True, text=True, timeout=60)
 
-def _tier_scenario(mods):
-    saved = {k: sys.modules.get(k) for k in ("ai_cloudscraper", "cloudscraper")}
-    try:
-        for k in mods:
-            sys.modules[k] = types.ModuleType(k)
-        ns: dict = {}
-        exec(TIER_BLOCK, ns)
-        bound = ns.get("cloudscraper")
-        return ns["_CLOUDSCRAPER_OK"], getattr(bound, "__name__", None)
-    finally:
-        for k, v in saved.items():
-            if v is None:
-                sys.modules.pop(k, None)
-            else:
-                sys.modules[k] = v
 
-ok_fork, name_fork = _tier_scenario({"cloudscraper"})       # fork's real shape
-ok_ai, name_ai = _tier_scenario({"ai_cloudscraper"})        # future rename
-ok_none, name_none = _tier_scenario({})                     # nothing installed
-check("OD5 tier chain: fork binds via 2nd import, rename via 1st, none→False",
-      ok_fork is True and name_fork == "cloudscraper"
-      and ok_ai is True and name_ai == "ai_cloudscraper"
-      and ok_none is False and name_none is None,
-      f"fork=({ok_fork},{name_fork}) rename=({ok_ai},{name_ai}) none=({ok_none},{name_none})")
+od5 = {}
+for _mod in ("cloudscraper", "wafw00f"):
+    _p = _import_without(_mod)
+    od5[_mod] = (_p.returncode != 0
+                 and "requires ai-cloudscraper and wafw00f" in _p.stderr)
+check("OD5 startup refuses to run without ai-cloudscraper / wafw00f",
+      all(od5.values()), str(od5))
 
 # --------------------------------------------------------------------------
-# OD6 — WAFW00F not-installed notice: WARN level, no ERROR variant left
-# (ast-based: the message spans two string literals, regex would miss it)
+# OD6 — both are active entries in requirements.txt
 # --------------------------------------------------------------------------
-import ast  # noqa: E402
-
-rw_src = (ROOT / "Core" / "URL" / "Rewrite.py").read_text(encoding="utf-8")
-warn_ok = False
-for node in ast.walk(ast.parse(rw_src)):
-    if not (isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "log"):
-        continue
-    msg = "".join(a.value for a in node.args
-                  if isinstance(a, ast.Constant) and isinstance(a.value, str))
-    if "WAFW00F not installed" in msg:
-        level = node.args[-1]
-        warn_ok = (isinstance(level, ast.Constant)
-                   and level.value == "WARN")
-err_left = []
-_REPO_ONLY = {"scripts", "archive"}  # repo-only extras: dev batteries, old releases
-for p in ROOT.rglob("*.py"):
-    rel = p.relative_to(ROOT)
-    if p.name == "s2l.py":
-        continue  # FROZEN parity monolith — fixes never land there
-    if rel.parts and rel.parts[0].lower() in _REPO_ONLY:
-        continue  # GitHub layout ships batteries inside the tree — the OD6
-                  # pattern literals would self-match; package code only here
-    t = p.read_text(encoding="utf-8", errors="replace")
-    if "WAFW00F is not installed" in t and '"ERROR"' in t:
-        err_left.append(p.name)
-check("OD6 WAFW00F absence notice is WARN; no ERROR variant in package",
-      warn_ok and not err_left,
-      f"warn_present={warn_ok} error_variants={err_left or 'none'}")
+reqs = set(re.findall(r"^([A-Za-z0-9_-]+)",
+                      (ROOT / "requirements.txt").read_text(encoding="utf-8"), re.M))
+check("OD6 requirements.txt lists both as required",
+      {"ai-cloudscraper", "wafw00f"} <= reqs, str(sorted(reqs)))
 
 # --------------------------------------------------------------------------
 # OD7 — zstd streamed end-to-end through _stream_resp

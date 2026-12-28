@@ -3,7 +3,7 @@
 #
 #  Install:  pip install -r requirements.txt
 #
-#  The proxy STARTS with just the core four. Every optional package below
+#  The proxy STARTS with just the core packages. Every optional package below
 #  unlocks an extra feature and the code degrades gracefully without it.
 # ═══════════════════════════════════════════════════════════════════════════
 # ── Core (required — the proxy does not start without these) ────────────────
@@ -11,16 +11,15 @@ flask>=3.0               # WSGI app, routes, Response objects
 requests>=2.31           # upstream HTTP client (plain tier)
 beautifulsoup4>=4.12     # HTML parsing (crawler, link extraction, rewrites)
 colorama>=0.4            # cross-platform ANSI colors for the console log
+ai-cloudscraper>=3.8.4   # Cloudflare fallback tier; installs module `cloudscraper` (don't also install the original) and brotli
+wafw00f>=2.4.2           # WAF fingerprinting shown in log / banner / viewer
 # ── Optional (uncomment what you need) ──────────────────────────────────────
 # Cloudflare / WAF bypass tiers (best → worst):
 # curl-cffi>=0.7           # real Chrome TLS fingerprint — best CF bypass (DEFAULT engine when installed)
-# ai-cloudscraper          # maintained cloudscraper fork — fallback tier (heavy tree: aiohttp, js2py, pycryptodome, psutil…; also installs brotli)
-# cloudscraper             # original (unmaintained since 2023 — last release 1.2.71) — last-resort fallback
 # Content handling:
 # brotli                   # native Brotli decompression (falls back to gzip/identity without it)
 # zstandard                # Content-Encoding: zstd decompression (defensive: curl_cffi impersonation can make upstreams send zstd)
 # lxml                     # faster, more lenient HTML parser for SHOW_HIDDEN (falls back to html.parser)
-# wafw00f                  # WAF fingerprinting shown in stats / viewer
 # Tools:
 # tqdm                     # in-place progress bar for SCAN_PATHS (falls back to periodic log lines)
 # PyQt6                    # HOOK_GUI=True — traffic inspector + live hook editor (Fusion theme)

@@ -79,25 +79,17 @@ try:
     _BROTLI_OK = True
 except ImportError:
     _BROTLI_OK = False
-# cloudscraper: pure-Python Cloudflare bypass, used as the fallback tier when
-# curl_cffi isn't available or fails. ai-cloudscraper is the maintained fork
-# (the original cloudscraper is unmaintained since 2023 — last release 1.2.71,
-# 2023-04-25). WHEEL REALITY (verified against ai-cloudscraper 3.8.4): the
-# fork installs its module under the SAME name `cloudscraper`, so the first
-# import below is a future-proofing no-op today — the second import is what
-# actually binds, and it binds the fork's module when ai-cloudscraper is
-# installed, the original's when only cloudscraper is. Guarded so a missing
-# import doesn't crash startup — the session factory falls through to plain
-# requests.
+# Required: ai-cloudscraper (session tier below curl_cffi) and wafw00f (WAF
+# fingerprint at startup). ai-cloudscraper installs its module under the name
+# `cloudscraper`, so a bare ModuleNotFoundError would point users at the
+# unmaintained original package; name the right ones instead.
 try:
-    import ai_cloudscraper as cloudscraper
-    _CLOUDSCRAPER_OK = True
-except ImportError:
-    try:
-        import cloudscraper
-        _CLOUDSCRAPER_OK = True
-    except ImportError:
-        _CLOUDSCRAPER_OK = False
+    import cloudscraper
+    from wafw00f.main import WAFW00F as _WAFW00F
+except ImportError as _exc:
+    raise ImportError(
+        f"Site2Local requires ai-cloudscraper and wafw00f ({_exc}). "
+        "Run: python -m pip install -r requirements.txt") from _exc
 # curl_cffi: real Chrome TLS fingerprinting — much more effective vs Cloudflare
 # than cloudscraper (which uses Python ssl and has a detectable JA3 fingerprint).
 # Install with: pip install curl-cffi --break-system-packages (not recommended on linux, use venv.)
@@ -109,12 +101,6 @@ except ImportError:
     _cffi_requests = None
     _CurlWsFlag    = None
     _CURL_CFFI_OK  = False
-
-# WAFW00F is optional; without it, proxying continues with an explicit status.
-try:
-    from wafw00f.main import WAFW00F as _WAFW00F
-except ImportError:
-    _WAFW00F = None
 
 # tqdm: progress bar library used by SCAN_PATHS to show scan progress
 # in-place (one updating line) instead of spamming a new log line per
