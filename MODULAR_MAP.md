@@ -9,6 +9,7 @@ in the git history.
 
 ```
 Site2Local/
+├── Boot.py              launcher; works whatever the folder is called
 ├── __main__.py          python -m Site2Local entrypoint
 ├── Application.py       Flask app assembly (routes + before/after hooks)
 ├── Runtime.py           shared process state, compat re-exports, main()
@@ -204,7 +205,8 @@ so the sweep can never delete anything servable.
   explicit bool overrides. The battery also audits the WHOLE tree for
   the same bug class (caller keywords vs. callee signatures): 124 files,
   zero remaining mismatches.
-- **Fix 14** — optional-dependency audit (the "_brotli/_zstd/_ai_cloudscraper
+- **Fix 14** (tiers partly superseded: ai-cloudscraper and wafw00f are now
+  required, see the last entries) — optional-dependency audit (the "_brotli/_zstd/_ai_cloudscraper
   are missing" report): the three are NOT missing — they are optional-dep
   tiers with graceful fallback, and every requirements.txt claim matches
   PyPI reality (cloudscraper frozen at 1.2.71/2023-04-25; ai-cloudscraper
@@ -389,12 +391,31 @@ so the sweep can never delete anything servable.
   ("Promoção" → "Promoo"). They now round-trip with `surrogateescape`.
   With `lxml` installed, `_reveal_hidden` may reject such a page and serve
   it unrevealed (unchanged) instead. Battery: `test_rewriter_encoding.py`.
+- **ai-cloudscraper and wafw00f are required (2026-12-28)** — both moved to
+  the core requirements. `Runtime` refuses to start, with an
+  `ImportError` naming the pip packages, when either is missing (supersedes
+  the optional tiers of Fix 14). `_CLOUDSCRAPER_OK`, the "Unavailable"
+  platform and the not-installed notices are gone. Plain requests stays as
+  the fallback when a scraper session cannot be created. Known limit: the
+  original `cloudscraper` package satisfies the same import and is not
+  detected. Battery: `test_optdeps.py` (OD5, OD6).
+- **HTTPS through ai-cloudscraper (2026-12-28)** — without `curl_cffi`,
+  HTTPS requests failed with `Cannot set verify_mode to CERT_NONE when
+  check_hostname is enabled`: the library's TLS rotation re-mounted its own
+  certificate-verifying adapter over ours on each request. Two more of its
+  defaults did not fit a proxy: a "recursion" guard that counts concurrent
+  requests (`RecursionError` above 10 on the shared session) and artificial
+  waits of over 1 s per request plus made-up `X-Canvas-Fingerprint` headers.
+  All are off now (`_SCRAPER_OPTIONS` in `HTTP/Sessions/Factory.py`); its
+  Cloudflare v1 challenge solver stays on, and `_make_session()` reuses
+  `_make_cloudscraper_session()`. Battery: `test_scraper_session.py`.
 
 ## Test batteries
 
 Batteries live in `Scripts/`. Each runs standalone from the project root
 (`python -B Scripts/test_<name>.py`) against a temporary copy of the
-package, so the user's Config.py and mirror are never touched:
+package, so the user's Config.py and mirror are never modified. The copy
+keeps the user's settings, and some batteries assume `SITE = "example.com"`:
 
 - `test_aya_e2e.py` — the 9.0 contract battery (42 checks): isolation
   matrix, NO-migration semantics + startup sweep (deletes pre-9.1/9.1a/
@@ -426,10 +447,8 @@ package, so the user's Config.py and mirror are never touched:
   regression, revived fallback (brotlipy-shape and official-shape shims
   with the one-shot forced to fail), zstd sized + size-less frames +
   bomb guard on both, Accept-Encoding negotiation tracks _BROTLI_OK,
-  cloudscraper tier chain semantics (the exact source block exec'd under
-  fake modules: fork shape / future rename / neither), WAFW00F WARN
-  source contract (ast-based), zstd streamed end-to-end through
-  _stream_resp.
+  startup refusal when ai-cloudscraper or wafw00f is missing, both listed
+  as active requirements, zstd streamed end-to-end through _stream_resp.
 - `test_ext_doc_rewrite.py` — Fix 17 battery (10 checks): unit matrix for
   rewrite_doc_relative (attrs/srcset/CSS, untouched families, idempotence,
   DONT_REWRITE), the exact Discord-widget cache-HIT scenario (HTML + CSS
@@ -447,7 +466,7 @@ package, so the user's Config.py and mirror are never touched:
   collision, atomic-write torn reads, CDN-registry churn, SSE reader
   leak, visited eviction order, crawl sentinel lifecycle, malformed-item
   worker resilience, save accounting, source contracts.
-- `test_hook_gui.py` — hook inspector battery (18 checks): Qt-free Logic
+- `test_hook_gui.py` — hook inspector battery (21 tests): Qt-free Logic
   (sizes, hex dumps, encodings, cURL, status wildcard, import/export, WS
   filters) plus offscreen widget tests (poll → table → form, row trimming
   frees entries, wildcard status survives edit, rejected replacement keeps
@@ -457,8 +476,17 @@ package, so the user's Config.py and mirror are never touched:
 - `test_site_url.py` — stabilization battery (5 checks): bare-host vs
   explicit-scheme SITE probing (online and OFFLINE), loopback-target link
   discovery, upstream Server/Date dropped.
-- `test_flags.py`, `test_cached_*.py`, `test_stream_cache.py`, … —
-  unittest suites for Config flags, cache serving, MIME and hooks.
+- `test_scraper_session.py` — ai-cloudscraper sessions against a local
+  HTTPS server with an untrusted certificate: requests succeed, 40 at once
+  on one session, no artificial delay, no invented headers.
+- `test_injector_origin.py`, `test_injector_leaks.py` — injected JavaScript
+  under Node.js (skipped without it).
+- `test_launcher.py` (renamed checkout), `test_userspace.py` (run output
+  under `Userspace/`), `test_link_extraction.py`, `test_save_integrity.py`.
+- `test_flags.py`, `test_cached_*.py`, `test_cdn_cached_hooks.py`,
+  `test_hook_editor.py`, `test_isolation_headers.py`,
+  `test_stream_cache.py`, `test_upstream_retry.py`, … — unittest suites for
+  Config flags, cache serving, MIME, headers and hooks.
 - Field check (`field_check_all.py`, `test_browser_iso.py`, need
-  Playwright and a running proxy) — headless Chromium against the live mirror:
+  Playwright and a running proxy) — headless Chromium + Firefox against the live mirror:
   `crossOriginIsolated: true`, zero console errors, hero renders.

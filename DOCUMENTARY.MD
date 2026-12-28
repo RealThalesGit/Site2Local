@@ -1,6 +1,6 @@
 # Site2Local — Technical Documentation
 
-**Version:** modular 9.0 · **Reviewed:** 2026-11-09
+**Version:** modular 9.0 · **Reviewed:** 2026-12-28
 
 This reference describes the maintained Python package launched by `Boot.py`. Earlier monolithic releases (`s2l.py`, `Archive/`) are no longer in the tree; they remain in the git history. Implementation links below point to the modular source.
 
@@ -275,7 +275,7 @@ Optional TCP/UDP tunnels carry traffic over WebSocket. Their flags are separate 
 
 ## 12. Sessions and upstream recovery
 
-[HTTP/Sessions/](HTTP/Sessions/) contains upstream client selection, device profiles, and session/block helpers. Client choices include `curl_cffi`, cloudscraper-compatible implementations, and requests depending on availability.
+[HTTP/Sessions/](HTTP/Sessions/) contains upstream client selection, device profiles, and session/block helpers. `curl_cffi` is used when installed; otherwise, or if it fails, the required `ai-cloudscraper` is used, with plain requests as the last resort when a session cannot be created. The scraper runs with its TLS rotation, artificial delays and invented fingerprint headers disabled (`_SCRAPER_OPTIONS` in [Factory.py](HTTP/Sessions/Factory.py)): they conflict with `verify=False` and with many concurrent requests on one session. `wafw00f` is also required and fingerprints the target at startup.
 
 Main request sessions are keyed by an IP-derived identifier, not a browser-profile identity. Browsers sharing an address can therefore share a session identifier. Background fetches use their own request context/session path and may not have the authentication state of an interactive browser.
 
@@ -304,9 +304,9 @@ Viewer-related routes are controlled by their feature flag and access settings. 
 
 ## 14. Testing and contributing
 
-The README lists the focused offline regression commands. These cover cached MIME/HTTP handling, streaming cache eligibility, isolation policies, shared extraction, save integrity, hook editing, and cached CDN hooks. They load selected helpers without importing a complete live proxy.
+[Scripts/run_all.py](Scripts/run_all.py) runs every offline battery; each `test_*.py` also runs on its own. Most of them import a temporary copy of the package with `OFFLINE = True` ([Scripts/_testenv.py](Scripts/_testenv.py)), so they need no network and never write to the real mirror. The copy keeps the other values of your `Config.py`, and some batteries assume the default `SITE = "example.com"`. The [module map](MODULAR_MAP.md) describes the batteries.
 
-[Scripts/test_injector_origin.py](Scripts/test_injector_origin.py) needs Node.js on PATH to execute its JavaScript mock; it skips otherwise. Older scripts can require a live server, browser automation, or an environment-specific layout. Do not assume blanket test discovery over `Scripts/` is offline-safe.
+`test_injector_origin.py` and `test_injector_leaks.py` skip their JavaScript parts without Node.js on `PATH`; `test_http_xhr.py` fails without it. `test_browser_iso.py` and `field_check_all.py` need Playwright and a live proxy, and `run_all.py` does not run them.
 
 A passing mocked request matrix is not browser validation. For protocol changes, check real Firefox and Chromium when possible, including cold cache, warm cache, iframe nesting, revalidation, and offline behavior. For cache changes, test same-size edits, deletion, failed writes, duplicates, and interruption in addition to successful downloads.
 

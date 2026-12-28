@@ -7,21 +7,25 @@ Site2Local (S2L) is a Flask reverse proxy that mirrors a website to disk and ser
 ## Commands
 
 ```bash
-pip install -r requirements.txt          # core: flask, requests, beautifulsoup4, colorama; the rest is optional
+pip install -r requirements.txt          # core (all required, incl. ai-cloudscraper and wafw00f); commented entries are optional
 python Boot.py                           # run; settings live in Config.py (SITE, PORT, CRAWL, OFFLINE, ...)
 python -B Scripts/run_all.py             # every offline test battery (skips test_browser_iso.py: Playwright + live proxy)
 python -B Scripts/test_cache_path_safety.py   # a single battery: each test_*.py is a standalone script
 QT_QPA_PLATFORM=offscreen python -B Scripts/test_hook_gui.py   # GUI widget tests (skipped without PyQt6)
-python -m pyflakes Core Proxy Crawler Hooks Scripts   # lint; the TunnelRoutes re-export warnings in Proxy/Routes.py are intentional
+python -m pyflakes Core Proxy Crawler Hooks Scripts   # lint (pip install pyflakes); the TunnelRoutes re-export warnings in Proxy/Routes.py are intentional
 ```
 
-There is no CLI: configuration means editing `Config.py`. `Boot.py` chdirs to the project folder, so every relative path resolves there. `python -m Site2Local` works too, from the parent folder.
+There is no CLI: configuration means editing `Config.py`. `Boot.py` chdirs to the project folder, so every relative path resolves there. Size flags accept literals such as `"8MB"` (`Config.parse_size`).
 
-The `RF6` check in `test_race_fixes.py` is timing-sensitive and fails now and then on unchanged code.
+Environment causes of test failures that are not regressions:
+- `test_optdeps.py` imports `zstandard`, which is commented out in `requirements.txt`; install it first (`brotli` comes with `ai-cloudscraper`).
+- `test_stream_worker.py` check `W6` audits every `.py` under the project root, so a populated `venv/` there makes it report mismatches in `site-packages`. Judge it by paths outside `venv/`, or keep the virtualenv outside the checkout.
+- Without `node` on `PATH`, `test_http_xhr.py` fails and the JavaScript parts of the injector batteries are skipped, so check for skips before trusting a green run.
+- The test copy keeps the user's `Config.py` apart from `OFFLINE`/`CRAWL`. With a `SITE` other than `"example.com"`, `test_serve_crawl_fixes.py`, `test_log_query.py` and `test_injector_leaks.py` fail; run them against the committed `Config.py` before calling it a regression.
 
 ## Architecture
 
-**Package identity.** The checkout folder is `S2L`, but the code is the package `Site2Local`. `Boot.py` loads it with `importlib` `spec_from_file_location`. All intra-package imports are relative.
+**Package identity.** The checkout folder can have any name, but the code is always the package `Site2Local`. `Boot.py` loads it with `importlib` `spec_from_file_location`; `python -m Site2Local` needs the folder to have that name. All intra-package imports are relative.
 
 **`Runtime.py` is a service locator.**
 - It imports nearly every function and constant from the subpackages and re-exports them.

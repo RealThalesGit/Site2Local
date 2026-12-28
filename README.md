@@ -192,23 +192,21 @@ The response editor hides Site2Local's injector from HTML. Edited HTML is rewrit
 
 Be careful with broad patterns: `/` matches many paths, whereas `^/$` matches only the root path. A hook that replaces CSS with HTML can remove the page's styling. Hooks replace local proxy responses; they do not modify the upstream website's source files. Normal browsing can still call the website's live APIs.
 
-## Optional dependencies
+## Dependencies
 
-The core requirements are Flask, requests, BeautifulSoup, and colorama. Additional packages enable specific features:
+The core requirements are Flask, requests, BeautifulSoup, colorama, `ai-cloudscraper` (fallback upstream client) and `wafw00f` (WAF identification); Site2Local does not start without them. `ai-cloudscraper` provides the `cloudscraper` module, so do not install the original `cloudscraper` package alongside it. Additional packages enable specific features:
 
 | Package | Feature |
 | --- | --- |
 | `curl-cffi` | Alternative HTTP/TLS client with browser impersonation. |
-| `ai-cloudscraper` / `cloudscraper` | Additional upstream client options. |
-| `brotli`, `zstandard` | Support for additional content encodings. |
+| `brotli`, `zstandard` | Support for additional content encodings (`brotli` already comes with `ai-cloudscraper`). |
 | `PyQt6` | Desktop hook inspector. |
-| `wafw00f` | WAF identification. |
 | `tqdm` | Progress displays. |
 
 For example:
 
 ```sh
-python -m pip install curl-cffi brotli zstandard
+python -m pip install curl-cffi zstandard
 ```
 
 See [requirements.txt](requirements.txt) for the package list. Optional dependencies do not guarantee access to websites that reject proxy traffic.
@@ -244,13 +242,13 @@ The code is fully modular. The pre-9.0 monolith (`s2l.py`) and older releases we
 | `Capture/`, `Viewers/`, `WebSockets/`, `Network/` | Captures, viewers, and connection handling. |
 | `Scripts/` | Regression tests and diagnostic scripts. |
 
-Run every offline regression battery from the project root (core dependencies plus `brotli` and `zstandard` are required):
+Run every offline regression battery from the project root (core dependencies plus `zstandard` are required):
 
 ```sh
 python -B Scripts/run_all.py
 ```
 
-Each battery can also run on its own, e.g. `python -B Scripts/test_flags.py`. They work on a temporary copy of the package, so your `Config.py` and mirror are never touched, and need no network access. The JavaScript regressions (`test_injector_origin.py`, `test_http_xhr.py`) use Node.js when it is on `PATH`. `field_check_all.py` and `test_browser_iso.py` are live-browser diagnostics that need Playwright and a running proxy; `run_all.py` skips them. `-B` avoids creating Python bytecode cache files.
+Each battery can also run on its own, e.g. `python -B Scripts/test_flags.py`. They work on a temporary copy of the package, so your `Config.py` and mirror are never modified, and need no network access. The copy keeps your settings, though: some batteries fail unless `SITE` is the default `"example.com"`. `test_http_xhr.py` requires Node.js on `PATH`; `test_injector_origin.py` and `test_injector_leaks.py` skip their JavaScript parts without it. `field_check_all.py` and `test_browser_iso.py` are live-browser diagnostics that need Playwright and a running proxy; `run_all.py` skips them. `-B` avoids creating Python bytecode cache files.
 
 For a bug report, include the target URL, relevant settings, whether the failure happens on the first load or a reload, server logs, and browser Console/Network errors. Remove credentials and session tokens from shared logs. Contributions and reproducible reports are welcome; this is an independently maintained work in progress.
 
